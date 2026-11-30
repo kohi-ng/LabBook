@@ -1,0 +1,23 @@
+:root {
+  --bg: #fff;
+  --surface: #fff;
+  --surface-2: #f8f9fa;
+  --line: #e8eaed;
+  --line-strong: #dadce0;
+  --ink: #202124;
+  --ink-soft: #3c4043;
+  --muted: #5f6368;
+  --accent: #1a73e8;
+  --accent-ink: #1557b0;
+  --accent-soft: #e8f0fe;
+  --ok: #188038;
+  --warn: #b06000;
+  --err: #d93025;
+  --r: 8px;
+  --r-lg: 14px;
+  --top-h: 56px;
+  --side-w: 280px;
+  --top-safe: env(safe-area-inset-top, 0px);
+  --left-safe: env(safe-area-inset-left, 0px);
+  --right-safe: env(safe-area-inset-right, 0px);
+}

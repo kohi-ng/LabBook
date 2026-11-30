@@ -1,0 +1,9 @@
+{
+  "name": "labbook",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "check:isolation": "node tests/isolation.test.mjs",
+    "serve": "npx --yes serve ."
+  }
+}

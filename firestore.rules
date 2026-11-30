@@ -1,16 +1,38 @@
+// Quyền admin dựa trên sự tồn tại của admins/{uid}.
+// Bản nháp (status != "published") chỉ admin đọc được; catalog chỉ chứa bài đã xuất bản.
 rules_version = '2';
-// Firestore Rules — chỉ cho phép người đã đăng nhập (kể cả ẩn danh) đọc/ghi các collection của LabMana.
 service cloud.firestore {
-  match /databases/{database}/documents {
-    match /config/{id}          { allow read, write: if request.auth != null; }
-    match /experiments/{id}     { allow read, write: if request.auth != null; }
-    match /runs/{id}            { allow read, write: if request.auth != null; }
-    match /execution_logs/{id}  {
-      allow read: if request.auth != null;
-      allow write: if request.auth != null
-                   && request.resource.data.executed_by_name is string
-                   && request.resource.data.step_id is string
-                   && request.resource.data.run_id is string;
+  match /databases/{db}/documents {
+    function signedIn() { return request.auth != null; }
+    function isAdmin()  { return signedIn() &&
+      exists(/databases/$(db)/documents/admins/$(request.auth.uid)); }
+
+    match /admins/{uid} {
+      allow read: if signedIn() && request.auth.uid == uid;
+      allow write: if false;
+    }
+    match /users/{uid} {
+      allow read: if signedIn() && (request.auth.uid == uid || isAdmin());
+      allow create: if signedIn() && request.auth.uid == uid
+                    && request.resource.data.role == "student";
+      allow update: if signedIn() && request.auth.uid == uid
+                    && request.resource.data.role == resource.data.role;
+      allow delete: if false;
+      match /progress/{unitId} {
+        allow read, write: if signedIn() && request.auth.uid == uid;
+      }
+    }
+    match /catalog/{subjectId} {
+      allow read: if signedIn();
+      allow write: if isAdmin();
+    }
+    match /units/{unitId} {
+      allow read: if signedIn() && (resource.data.status == "published" || isAdmin());
+      allow create, update: if isAdmin()
+                            && request.resource.data.schemaVersion == 1
+                            && request.resource.data.sections is list;
+      allow delete: if isAdmin();
+      match /versions/{v} { allow read, write: if isAdmin(); }
     }
     match /{document=**} { allow read, write: if false; }
   }
