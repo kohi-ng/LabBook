@@ -14,7 +14,7 @@ import {
   updateDoc,
   serverTimestamp
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
-import { auth, db, provider } from "./firebase.js";
+import { auth, db, provider, initializationError } from "./firebase.js";
 import { isConfigured } from "../config/firebase-config.js";
 import { COLLECTIONS, ROLES } from "../config/constants.js";
 
@@ -125,8 +125,24 @@ export async function signInWithGoogle() {
 }
 
 export async function signOutUser() {
-  if (auth) {
+  if (!auth) {
+    setState({
+      status: "signed_out",
+      user: null,
+      isAdmin: false,
+      role: null,
+      error: null
+    });
+    return;
+  }
+  try {
     await signOut(auth);
+  } catch (error) {
+    setState({
+      status: "error",
+      error: `Không thể đăng xuất${error?.code ? ` (${error.code})` : ""}.`
+    });
+    return;
   }
   setState({
     status: "signed_out",
@@ -141,7 +157,19 @@ export async function initAuth() {
   if (initialized) return;
   initialized = true;
   if (!isConfigured || !auth || !db) {
-    setState({ status: "not_configured", user: null, isAdmin: false, role: null, error: null });
+    if (!isConfigured) {
+      setState({ status: "not_configured", user: null, isAdmin: false, role: null, error: null });
+    } else {
+      setState({
+        status: "error",
+        user: null,
+        isAdmin: false,
+        role: null,
+        error: initializationError
+          ? `Không thể khởi tạo Firebase (${initializationError.code || initializationError.message}).`
+          : "Không thể khởi tạo Firebase."
+      });
+    }
     return;
   }
 

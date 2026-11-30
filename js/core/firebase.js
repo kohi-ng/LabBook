@@ -15,24 +15,30 @@ import { FIREBASE_APP_NAME } from "../config/constants.js";
 let app = null;
 let auth = null;
 let db = null;
+let initializationError = null;
 
 if (isConfigured) {
-  app = initializeApp(firebaseConfig, FIREBASE_APP_NAME);
-  auth = getAuth(app);
   try {
-    db = initializeFirestore(app, {
-      ignoreUndefinedProperties: true,
-      localCache: persistentLocalCache({
-        tabManager: persistentMultipleTabManager()
-      })
-    });
+    app = initializeApp(firebaseConfig, FIREBASE_APP_NAME);
+    auth = getAuth(app);
+    try {
+      db = initializeFirestore(app, {
+        ignoreUndefinedProperties: true,
+        localCache: persistentLocalCache({
+          tabManager: persistentMultipleTabManager()
+        })
+      });
+    } catch (error) {
+      console.warn("Không khởi tạo được cache Firestore; dùng cache mặc định.", error);
+      db = getFirestore(app);
+    }
   } catch (error) {
-    console.warn("Không khởi tạo được cache Firestore; dùng cache mặc định.", error);
-    db = getFirestore(app);
+    initializationError = error;
+    console.warn("Không khởi tạo được Firebase.", error);
   }
 }
 
 const provider = new GoogleAuthProvider();
 provider.setCustomParameters({ prompt: "select_account" });
 
-export { app, auth, db, provider };
+export { app, auth, db, provider, initializationError };
