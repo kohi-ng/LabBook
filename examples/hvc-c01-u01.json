@@ -1,0 +1,70 @@
+{
+  "schemaVersion": 1,
+  "id": "hvc-c01-u01",
+  "status": "published",
+  "mode": "sop",
+  "subject": {
+    "id": "hoa-vo-co",
+    "title": "Hóa vô cơ",
+    "order": 1
+  },
+  "chapter": {
+    "id": "ky-thuat-phong-thi-nghiem",
+    "title": "Kỹ thuật phòng thí nghiệm",
+    "order": 1
+  },
+  "code": "1.1",
+  "title": "Quy trình pha dung dịch chuẩn",
+  "summary": "Các bước cơ bản để pha và ghi nhãn dung dịch chuẩn trong phòng thí nghiệm.",
+  "tags": ["quy trình", "an toàn"],
+  "order": 1,
+  "sections": [
+    {
+      "id": "chuan-bi",
+      "label": "1",
+      "title": "Chuẩn bị dụng cụ",
+      "blocks": [
+        {
+          "type": "callout",
+          "tone": "warn",
+          "title": "An toàn",
+          "body": "Mang kính và găng phù hợp; luôn thêm axit vào nước, không làm ngược lại."
+        },
+        {
+          "type": "text",
+          "body": "Kiểm tra bình định mức, phễu, cốc thủy tinh và hóa chất cần dùng."
+        }
+      ]
+    },
+    {
+      "id": "pha-dinh-muc",
+      "label": "2",
+      "title": "Hòa tan và định mức",
+      "blocks": [
+        {
+          "type": "steps",
+          "title": "Thực hiện",
+          "items": [
+            {
+              "label": "1",
+              "text": "Hòa tan lượng chất cần lấy trong một phần nhỏ dung môi."
+            },
+            {
+              "label": "2",
+              "text": "Chuyển định lượng vào bình định mức và tráng dụng cụ."
+            },
+            {
+              "label": "3",
+              "text": "Thêm dung môi đến vạch, đậy nút và đảo trộn đồng nhất.",
+              "note": "Đọc đáy mặt khum ngang tầm mắt."
+            }
+          ]
+        },
+        {
+          "type": "text",
+          "body": "Dán nhãn gồm tên dung dịch, nồng độ, ngày pha và người pha."
+        }
+      ]
+    }
+  ]
+}

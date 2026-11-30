@@ -1,0 +1,267 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://kohi-ng.github.io/LabBook/schema/unit.v1.schema.json",
+  "title": "LabBook Unit v1",
+  "description": "JSON Schema cho một unit LabBook v1. Dung lượng lưu tối đa được kiểm tra bởi validator theo MAX_UNIT_BYTES.",
+  "x-maxBytes": 900000,
+  "type": "object",
+  "required": [
+    "schemaVersion",
+    "id",
+    "mode",
+    "subject",
+    "chapter",
+    "code",
+    "title",
+    "sections"
+  ],
+  "properties": {
+    "schemaVersion": { "const": 1 },
+    "id": {
+      "type": "string",
+      "minLength": 3,
+      "maxLength": 80,
+      "pattern": "^[a-z0-9-]+$",
+      "description": "Slug duy nhất dùng làm Firestore Document ID."
+    },
+    "status": {
+      "type": "string",
+      "enum": ["draft", "published"],
+      "default": "draft"
+    },
+    "mode": {
+      "type": "string",
+      "enum": [
+        "lecture",
+        "practice",
+        "assignment",
+        "sop",
+        "cyberbook",
+        "test",
+        "highend_test",
+        "ebook_outsource"
+      ],
+      "description": "Các mode dự phòng được chấp nhận nhưng trình chiếu v1 dùng fallback cơ bản."
+    },
+    "subject": { "$ref": "#/$defs/taxonomy" },
+    "chapter": { "$ref": "#/$defs/taxonomy" },
+    "code": { "type": "string", "minLength": 1, "pattern": "\\S" },
+    "title": { "type": "string", "minLength": 1, "pattern": "\\S" },
+    "summary": { "type": "string", "maxLength": 300 },
+    "tags": {
+      "type": "array",
+      "default": [],
+      "items": { "type": "string", "minLength": 1, "pattern": "\\S" }
+    },
+    "order": { "type": "number", "default": 0 },
+    "sections": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "#/$defs/section" }
+    },
+    "ext": {
+      "type": "object",
+      "description": "Vùng mở rộng; các thuộc tính lạ được giữ nguyên."
+    },
+    "updatedAt": {
+      "readOnly": true,
+      "description": "Metadata do Firestore quản lý; bị loại khỏi dữ liệu chuẩn hóa trước khi lưu.",
+      "oneOf": [
+        { "type": "string" },
+        {
+          "type": "object",
+          "required": ["seconds", "nanoseconds"],
+          "properties": {
+            "seconds": { "type": "integer" },
+            "nanoseconds": { "type": "integer" }
+          },
+          "additionalProperties": false
+        }
+      ]
+    },
+    "updatedBy": {
+      "readOnly": true,
+      "type": ["string", "null"],
+      "description": "UID do ứng dụng quản lý; bị loại khỏi dữ liệu chuẩn hóa trước khi lưu."
+    }
+  },
+  "additionalProperties": false,
+  "$defs": {
+    "slug": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 80,
+      "pattern": "^[a-z0-9-]+$"
+    },
+    "taxonomy": {
+      "type": "object",
+      "required": ["id", "title"],
+      "properties": {
+        "id": { "$ref": "#/$defs/slug" },
+        "title": { "type": "string", "minLength": 1, "pattern": "\\S" },
+        "order": { "type": "number" }
+      },
+      "additionalProperties": false
+    },
+    "section": {
+      "type": "object",
+      "required": ["id", "label", "title", "blocks"],
+      "properties": {
+        "id": { "$ref": "#/$defs/slug" },
+        "label": { "type": "string", "minLength": 1, "pattern": "\\S" },
+        "title": { "type": "string", "minLength": 1, "pattern": "\\S" },
+        "blocks": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/block" }
+        }
+      },
+      "additionalProperties": false
+    },
+    "block": {
+      "oneOf": [
+        { "$ref": "#/$defs/textBlock" },
+        { "$ref": "#/$defs/calloutBlock" },
+        { "$ref": "#/$defs/formulaBlock" },
+        { "$ref": "#/$defs/stepsBlock" },
+        { "$ref": "#/$defs/quizBlock" },
+        { "$ref": "#/$defs/imageBlock" },
+        { "$ref": "#/$defs/futureBlock" }
+      ]
+    },
+    "blockBaseProperties": {
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1 }
+      }
+    },
+    "textBlock": {
+      "allOf": [
+        { "$ref": "#/$defs/blockBaseProperties" },
+        {
+          "type": "object",
+          "required": ["type", "body"],
+          "properties": {
+            "type": { "const": "text" },
+            "body": { "type": "string" }
+          }
+        }
+      ]
+    },
+    "calloutBlock": {
+      "allOf": [
+        { "$ref": "#/$defs/blockBaseProperties" },
+        {
+          "type": "object",
+          "required": ["type", "tone", "body"],
+          "properties": {
+            "type": { "const": "callout" },
+            "tone": { "enum": ["info", "warn", "note"] },
+            "title": { "type": "string" },
+            "body": { "type": "string" }
+          }
+        }
+      ]
+    },
+    "formulaBlock": {
+      "allOf": [
+        { "$ref": "#/$defs/blockBaseProperties" },
+        {
+          "type": "object",
+          "required": ["type", "latex"],
+          "properties": {
+            "type": { "const": "formula" },
+            "latex": { "type": "string" },
+            "caption": { "type": "string" }
+          }
+        }
+      ]
+    },
+    "stepsBlock": {
+      "allOf": [
+        { "$ref": "#/$defs/blockBaseProperties" },
+        {
+          "type": "object",
+          "required": ["type", "items"],
+          "properties": {
+            "type": { "const": "steps" },
+            "title": { "type": "string" },
+            "items": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "type": "object",
+                "required": ["text"],
+                "properties": {
+                  "label": { "type": "string" },
+                  "text": { "type": "string" },
+                  "note": { "type": "string" }
+                },
+                "additionalProperties": false
+              }
+            }
+          }
+        }
+      ]
+    },
+    "quizBlock": {
+      "allOf": [
+        { "$ref": "#/$defs/blockBaseProperties" },
+        {
+          "type": "object",
+          "required": ["type", "question", "options", "answerIndex"],
+          "properties": {
+            "type": { "const": "quiz" },
+            "question": { "type": "string" },
+            "options": {
+              "type": "array",
+              "minItems": 2,
+              "items": { "type": "string" }
+            },
+            "answerIndex": { "type": "integer", "minimum": 0 },
+            "explanation": { "type": "string" }
+          }
+        }
+      ]
+    },
+    "imageBlock": {
+      "allOf": [
+        { "$ref": "#/$defs/blockBaseProperties" },
+        {
+          "type": "object",
+          "required": ["type", "src", "alt"],
+          "properties": {
+            "type": { "const": "image" },
+            "src": {
+              "type": "string",
+              "format": "uri-reference",
+              "anyOf": [
+                { "pattern": "^(?!.*\\s)[hH][tT][tT][pP][sS]://" },
+                { "pattern": "^(?!.*\\s)(?![/\\\\])(?!.*\\.\\.)(?![a-zA-Z][a-zA-Z0-9+.-]*:).+" }
+              ],
+              "not": { "pattern": "\\\\" }
+            },
+            "alt": { "type": "string" },
+            "caption": { "type": "string" }
+          }
+        }
+      ]
+    },
+    "futureBlock": {
+      "allOf": [
+        { "$ref": "#/$defs/blockBaseProperties" },
+        {
+          "type": "object",
+          "required": ["type"],
+          "properties": {
+            "type": {
+              "type": "string",
+              "not": {
+                "enum": ["text", "callout", "formula", "steps", "quiz", "image"]
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

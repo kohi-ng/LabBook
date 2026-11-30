@@ -1,0 +1,73 @@
+{
+  "schemaVersion": 1,
+  "id": "hpt-c02-u01",
+  "status": "published",
+  "mode": "lecture",
+  "subject": {
+    "id": "hoa-phan-tich",
+    "title": "Hóa phân tích",
+    "order": 2
+  },
+  "chapter": {
+    "id": "can-bang-axit-baz",
+    "title": "Cân bằng axit–bazơ",
+    "order": 2
+  },
+  "code": "2.1",
+  "title": "Chuẩn độ axit yếu bằng bazơ mạnh",
+  "summary": "Nhận biết điểm tương đương và lựa chọn chỉ thị phù hợp cho phép chuẩn độ axit yếu.",
+  "tags": ["axit-bazơ", "chuẩn độ"],
+  "order": 1,
+  "sections": [
+    {
+      "id": "nguyen-tac",
+      "label": "1",
+      "title": "Nguyên tắc chuẩn độ",
+      "blocks": [
+        {
+          "type": "text",
+          "body": "Dung dịch axit yếu được chuẩn độ bằng dung dịch bazơ mạnh có nồng độ đã biết."
+        },
+        {
+          "type": "formula",
+          "latex": "\\ce{HA + OH^- -> A^- + H2O}",
+          "caption": "Phương trình ion rút gọn tại điểm tương đương."
+        }
+      ]
+    },
+    {
+      "id": "duong-cong",
+      "label": "2",
+      "title": "Diễn biến pH",
+      "blocks": [
+        {
+          "type": "callout",
+          "tone": "note",
+          "title": "Lưu ý",
+          "body": "Tại điểm tương đương, dung dịch thường có pH lớn hơn 7 do sự thủy phân của bazơ liên hợp."
+        },
+        {
+          "type": "text",
+          "body": "Gần điểm tương đương, thêm từng giọt chuẩn độ và trộn đều trước khi ghi nhận pH."
+        }
+      ]
+    },
+    {
+      "id": "kiem-tra",
+      "label": "3",
+      "title": "Kiểm tra kiến thức",
+      "blocks": [
+        {
+          "type": "quiz",
+          "question": "Dung dịch tại điểm tương đương của phép chuẩn độ này thường có tính chất nào?",
+          "options": ["Axit", "Trung tính", "Bazơ"],
+          "answerIndex": 2,
+          "explanation": "Anion A⁻ là bazơ liên hợp của axit yếu và thủy phân tạo OH⁻."
+        }
+      ]
+    }
+  ],
+  "ext": {
+    "source": "unit-v1-sample"
+  }
+}
