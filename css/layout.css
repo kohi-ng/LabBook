@@ -66,6 +66,14 @@ body.drawer-open { overflow: hidden; }
   margin: 0 auto;
 }
 
+body.unit-view-active #subbar {
+  margin-top: calc(var(--top-h) + var(--top-safe));
+}
+
+body.unit-view-active #view {
+  padding-top: 24px;
+}
+
 @media (min-width: 1024px) {
   #toc {
     top: calc(var(--top-h) + var(--top-safe));

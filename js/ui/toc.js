@@ -68,19 +68,33 @@ export function renderCatalogToc({
   return nav;
 }
 
-export function renderUnitToc({ unit, activeSectionIdx = 0 } = {}) {
+export function renderUnitToc({
+  unit,
+  activeSectionIdx = 0,
+  viewMode = "single",
+  onSectionSelect = () => {}
+} = {}) {
   const nav = h("nav", { class: "toc-nav", "aria-label": "Mục lục bài học" });
   nav.append(h("a", {
     class: "toc-link toc-back-link",
     href: unit?.subject?.id ? `#/s/${encodeURIComponent(unit.subject.id)}` : "#/",
     text: "← Về Thư viện"
   }));
+  if (unit?.title) {
+    nav.append(h("h2", { class: "toc-heading unit-toc-title", text: unit.title }));
+  }
 
   for (const [index, section] of (unit?.sections || []).entries()) {
     nav.append(h("a", {
       class: "toc-link toc-section-link",
-      href: `#/u/${encodeURIComponent(unit.id)}/${index}`,
-      "aria-current": index === activeSectionIdx ? "page" : undefined
+      href: viewMode === "all" ? `#unit-section-${index}` : `#/u/${encodeURIComponent(unit.id)}/${index}`,
+      "aria-current": index === activeSectionIdx ? "location" : undefined,
+      onClick: viewMode === "all"
+        ? event => {
+          event.preventDefault();
+          onSectionSelect(index);
+        }
+        : undefined
     }, h("span", { text: section.label || section.title || String(index + 1) })));
   }
 

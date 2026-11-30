@@ -20,9 +20,25 @@ let catalogData = null;
 let catalogLoading = false;
 let catalogError = null;
 let catalogRequest = null;
+let unitViewCleanup = null;
+let activeUnitToc = null;
+
+function disposeCurrentView() {
+  if (unitViewCleanup) {
+    const cleanup = unitViewCleanup;
+    unitViewCleanup = null;
+    cleanup();
+  }
+  activeUnitToc = null;
+  clear(document.getElementById("subbar"));
+}
 
 function renderToc() {
   if (!currentState || currentState.status !== "signed_in") return;
+  if (currentRoute?.name === "unit" && activeUnitToc) {
+    setTocMode("unit", activeUnitToc);
+    return;
+  }
   setTocMode("catalog", {
     catalog: catalogData || [],
     activeSubjectId: currentRoute?.name === "library" ? currentRoute.params.subjectId : null,
@@ -101,6 +117,7 @@ function renderNotConfigured() {
 
 function renderRoute(route) {
   if (!currentState || currentState.status !== "signed_in") return;
+  disposeCurrentView();
   currentRoute = route;
   if (route.hash?.startsWith("#/admin") && !currentState.isAdmin) {
     toast("Bạn không có quyền truy cập khu vực này.");
@@ -119,7 +136,15 @@ function renderRoute(route) {
       onRetry: () => { void loadCatalog(true); }
     }));
   } else if (route.name === "unit") {
-    view.append(renderUnit(route));
+    const unitView = renderUnit(route, {
+      isAdmin: currentState.isAdmin,
+      onTocChange: tocState => {
+        activeUnitToc = tocState;
+        if (currentRoute?.name === "unit") renderToc();
+      }
+    });
+    unitViewCleanup = unitView.cleanup;
+    view.append(unitView.element);
   } else if (route.name === "admin" || route.name === "admin-import") {
     view.append(renderAdmin(route, currentState, { refreshCatalog }));
   } else {
@@ -132,10 +157,13 @@ function renderRoute(route) {
 function renderAuth(state) {
   currentState = state;
   if (state.status === "loading") {
+    disposeCurrentView();
     renderLoading();
   } else if (state.status === "not_configured") {
+    disposeCurrentView();
     renderNotConfigured();
   } else if (state.status === "signed_out" || state.status === "error") {
+    disposeCurrentView();
     hideShell();
     clear(view);
     view.append(renderLogin(state));

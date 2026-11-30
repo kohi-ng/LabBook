@@ -5,7 +5,8 @@
   "scripts": {
     "check:isolation": "node tests/isolation.test.mjs",
     "test:validator": "node tests/validator.test.mjs",
-    "test": "npm run check:isolation && npm run test:validator",
+    "test:rich-text": "node tests/rich-text.test.mjs",
+    "test": "npm run check:isolation && npm run test:validator && npm run test:rich-text",
     "serve": "npx --yes serve ."
   }
 }
