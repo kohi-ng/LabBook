@@ -2,6 +2,8 @@ import { initAuth, subscribe } from "./core/auth.js";
 import { startRouter, navigate } from "./core/router.js";
 import { clear, h, toast } from "./ui/dom.js";
 import { initShell, hideShell, closeShellRoute, updateShell } from "./ui/shell.js";
+import { listCatalog } from "./data/catalog.js";
+import { setTocMode } from "./ui/toc.js";
 import { renderLogin } from "./ui/views/login.js";
 import { renderLibrary } from "./ui/views/library.js";
 import { renderUnit } from "./ui/views/unit.js";
@@ -12,6 +14,53 @@ const view = document.getElementById("view");
 let shellInitialized = false;
 let routerStarted = false;
 let currentState = null;
+let currentRoute = null;
+let catalogData = null;
+let catalogLoading = false;
+let catalogError = null;
+let catalogRequest = null;
+
+function renderToc() {
+  if (!currentState || currentState.status !== "signed_in") return;
+  setTocMode("catalog", {
+    catalog: catalogData || [],
+    activeSubjectId: currentRoute?.name === "library" ? currentRoute.params.subjectId : null,
+    activeRoute: currentRoute?.name || "library",
+    isAdmin: currentState.isAdmin,
+    loading: catalogLoading,
+    error: catalogError,
+    onRetry: () => { void loadCatalog(true); }
+  });
+}
+
+function loadCatalog(forceRefresh = false) {
+  if (catalogRequest) return catalogRequest;
+  if (!forceRefresh && catalogData !== null) return Promise.resolve(catalogData);
+
+  catalogLoading = true;
+  catalogError = null;
+  const request = listCatalog({ forceRefresh })
+    .then(catalog => {
+      catalogData = catalog;
+      return catalog;
+    })
+    .catch(error => {
+      catalogData = null;
+      catalogError = error;
+      return null;
+    })
+    .finally(() => {
+      catalogLoading = false;
+      catalogRequest = null;
+      renderToc();
+      if (currentRoute && currentState?.status === "signed_in") renderRoute(currentRoute);
+    });
+  catalogRequest = request;
+  renderToc();
+
+  if (forceRefresh && currentRoute?.name === "library") renderRoute(currentRoute);
+  return request;
+}
 
 function renderLoading() {
   hideShell();
@@ -28,6 +77,7 @@ function renderNotConfigured() {
 
 function renderRoute(route) {
   if (!currentState || currentState.status !== "signed_in") return;
+  currentRoute = route;
   if (route.name === "admin" || route.name === "admin-import") {
     if (!currentState.isAdmin) {
       toast("Bạn không có quyền truy cập khu vực này.");
@@ -37,9 +87,15 @@ function renderRoute(route) {
   }
 
   closeShellRoute();
+  renderToc();
   clear(view);
   if (route.name === "library") {
-    view.append(renderLibrary(route, currentState));
+    view.append(renderLibrary(route, currentState, {
+      catalog: catalogData || [],
+      loading: catalogLoading || (catalogData === null && !catalogError),
+      error: catalogError,
+      onRetry: () => { void loadCatalog(true); }
+    }));
   } else if (route.name === "unit") {
     view.append(renderUnit(route));
   } else if (route.name === "admin" || route.name === "admin-import") {
@@ -48,6 +104,7 @@ function renderRoute(route) {
     view.append(renderNotFound());
   }
   view.focus();
+  if (!catalogLoading && catalogData === null && !catalogError) void loadCatalog();
 }
 
 function renderAuth(state) {

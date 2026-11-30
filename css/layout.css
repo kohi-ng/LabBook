@@ -42,7 +42,9 @@ body.drawer-open { overflow: hidden; }
   background: var(--surface);
   transform: translateX(-100%);
   transition: transform .18s ease;
-  padding-left: var(--left-safe);
+  padding: 8px 12px calc(16px + env(safe-area-inset-bottom, 0px)) calc(12px + var(--left-safe));
+  overflow-y: auto;
+  overscroll-behavior: contain;
 }
 
 #backdrop {
@@ -54,7 +56,7 @@ body.drawer-open { overflow: hidden; }
 
 #view {
   min-height: 100vh;
-  padding: calc(var(--top-h) + var(--top-safe) + 24px) 16px 32px;
+  padding: calc(var(--top-h) + var(--top-safe) + 24px) calc(16px + var(--right-safe)) 32px calc(16px + var(--left-safe));
 }
 
 @media (min-width: 1024px) {

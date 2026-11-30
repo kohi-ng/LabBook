@@ -2,6 +2,7 @@ import { h, clear, toast } from "./dom.js";
 import { navigate } from "../core/router.js";
 import { get, set } from "../core/storage.js";
 import { signOutUser } from "../core/auth.js";
+import { closeSearchModal, initSearchModal } from "./search-modal.js";
 
 let state = null;
 let popover = null;
@@ -77,6 +78,9 @@ export function initShell(authState) {
   });
 
   document.getElementById("backdrop").addEventListener("click", closeDrawer);
+  toc.addEventListener("click", event => {
+    if (event.target instanceof Element && event.target.closest("a")) closeDrawer();
+  });
   document.addEventListener("keydown", event => {
     if (event.key === "Escape") {
       closePopover();
@@ -90,10 +94,12 @@ export function initShell(authState) {
     }
   });
 
+  initSearchModal({ button: document.getElementById("search-button") });
   updateShell(authState);
 }
 
 export function hideShell() {
+  closeSearchModal();
   document.querySelector(".topbar").hidden = true;
   document.getElementById("subbar").hidden = true;
   document.getElementById("toc").hidden = true;

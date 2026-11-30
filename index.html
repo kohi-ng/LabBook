@@ -21,14 +21,12 @@
         <a class="brand" href="#/">LabBook</a>
       </div>
       <div class="topbar-actions">
-        <button id="search-button" class="icon-button" type="button" aria-label="Tìm kiếm" aria-disabled="true" disabled>⌕</button>
+        <button id="search-button" class="icon-button" type="button" aria-label="Tìm kiếm" aria-haspopup="dialog" aria-controls="search-dialog">⌕</button>
         <button id="avatar-button" class="avatar-button" type="button" aria-haspopup="menu" aria-expanded="false"></button>
       </div>
     </header>
     <div id="subbar" hidden></div>
-    <aside id="toc" hidden>
-      <div class="toc-placeholder">Mục lục sẽ hiển thị ở đây (Bước 2)</div>
-    </aside>
+    <aside id="toc" aria-label="Mục lục" hidden></aside>
     <div id="backdrop" hidden></div>
     <main id="view" tabindex="-1"></main>
   </div>
