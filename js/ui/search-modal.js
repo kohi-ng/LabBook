@@ -16,6 +16,8 @@ const MODE_LABELS = {
 let initialized = false;
 let activeDialog = null;
 let resetSearchData = () => {};
+let catalogSnapshot = null;
+let updateSearchInstance = () => {};
 
 export function normalizeText(value) {
   return String(value ?? "")
@@ -23,6 +25,11 @@ export function normalizeText(value) {
     .normalize("NFD")
     .replace(/[\u0300-\u036f]/g, "")
     .toLowerCase();
+}
+
+export function updateSearchCatalog(catalog) {
+  catalogSnapshot = catalog;
+  updateSearchInstance(catalog);
 }
 
 function flattenCatalog(catalog) {
@@ -34,8 +41,8 @@ export function initSearchModal({ button = document.getElementById("search-butto
   if (initialized || !button) return;
   initialized = true;
 
-  let catalog = null;
-  let catalogPromise = null;
+  let catalog = catalogSnapshot;
+  let catalogPromise = catalog ? Promise.resolve(catalog) : null;
   let catalogGeneration = 0;
   let activeIndex = -1;
   let matches = [];
@@ -183,10 +190,16 @@ export function initSearchModal({ button = document.getElementById("search-butto
     catalogGeneration += 1;
     catalog = null;
     catalogPromise = null;
+    catalogSnapshot = null;
     matches = [];
     activeIndex = -1;
     clear(results);
     status.textContent = "";
+  };
+  updateSearchInstance = value => {
+    catalog = value;
+    catalogPromise = Promise.resolve(value);
+    if (dialog.open) renderResults();
   };
   button.addEventListener("click", openDialog);
 

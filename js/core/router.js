@@ -24,8 +24,13 @@ function parseHash(hash) {
   if (value === "#/admin") {
     return { name: "admin", hash: value, params: {} };
   }
-  if (value === "#/admin/import") {
-    return { name: "admin-import", hash: value, params: {} };
+  const adminImport = value.match(/^#\/admin\/import(?:\/([^/]+))?$/);
+  if (adminImport) {
+    return {
+      name: "admin-import",
+      hash: value,
+      params: { unitId: adminImport[1] ? decodeURIComponent(adminImport[1]) : null }
+    };
   }
   return { name: "notfound", hash: value, params: {} };
 }

@@ -2,7 +2,8 @@ import { initAuth, subscribe } from "./core/auth.js";
 import { startRouter, navigate } from "./core/router.js";
 import { clear, h, toast } from "./ui/dom.js";
 import { initShell, hideShell, closeShellRoute, updateShell } from "./ui/shell.js";
-import { listCatalog } from "./data/catalog.js";
+import { invalidateCatalogCache, listCatalog } from "./data/catalog.js";
+import { updateSearchCatalog } from "./ui/search-modal.js";
 import { setTocMode } from "./ui/toc.js";
 import { renderLogin } from "./ui/views/login.js";
 import { renderLibrary } from "./ui/views/library.js";
@@ -42,6 +43,7 @@ function loadCatalog(forceRefresh = false) {
   const request = listCatalog({ forceRefresh })
     .then(catalog => {
       catalogData = catalog;
+      updateSearchCatalog(catalog);
       return catalog;
     })
     .catch(error => {
@@ -62,6 +64,28 @@ function loadCatalog(forceRefresh = false) {
   return request;
 }
 
+async function refreshCatalog() {
+  invalidateCatalogCache();
+  catalogLoading = true;
+  catalogError = null;
+  renderToc();
+  try {
+    catalogData = await listCatalog({ forceRefresh: true });
+    updateSearchCatalog(catalogData);
+    return catalogData;
+  } catch (error) {
+    catalogData = null;
+    catalogError = error;
+    throw error;
+  } finally {
+    catalogLoading = false;
+    renderToc();
+    if (currentRoute?.name === "library" && currentState?.status === "signed_in") {
+      renderRoute(currentRoute);
+    }
+  }
+}
+
 function renderLoading() {
   hideShell();
   clear(view);
@@ -78,12 +102,10 @@ function renderNotConfigured() {
 function renderRoute(route) {
   if (!currentState || currentState.status !== "signed_in") return;
   currentRoute = route;
-  if (route.name === "admin" || route.name === "admin-import") {
-    if (!currentState.isAdmin) {
-      toast("Bạn không có quyền truy cập khu vực này.");
-      navigate("#/");
-      return;
-    }
+  if (route.hash?.startsWith("#/admin") && !currentState.isAdmin) {
+    toast("Bạn không có quyền truy cập khu vực này.");
+    navigate("#/");
+    return;
   }
 
   closeShellRoute();
@@ -99,7 +121,7 @@ function renderRoute(route) {
   } else if (route.name === "unit") {
     view.append(renderUnit(route));
   } else if (route.name === "admin" || route.name === "admin-import") {
-    view.append(renderAdmin(route));
+    view.append(renderAdmin(route, currentState, { refreshCatalog }));
   } else {
     view.append(renderNotFound());
   }
