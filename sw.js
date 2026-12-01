@@ -1,5 +1,5 @@
 // LabMana — Service Worker (offline-first). Pre-cache vỏ ứng dụng + thư viện CDN (KaTeX, Three.js, GSAP, font).
-const VERSION = "labmana-v5-css-split-1";
+const VERSION = "labmana-v5-ai-refactor-2";
 const SHELL = [
   "./", "index.html", "formbaocao.html",
   "css/tokens.css", "css/base.css", "css/layout.css", "css/components.css",
@@ -7,6 +7,9 @@ const SHELL = [
   "css/ai.css", "css/lab3d.css", "css/intro.css",
   "js/app.js", "js/store.js", "js/utils.js", "js/firebase.js", "js/drive.js", "js/chem-logic.js", "js/plan-logic.js",
   "js/step-editor.js", "js/ai-compose.js", "js/lab-animator.js", "js/intro.js", "js/wake-lock.js",
+  "js/ai/config.js", "js/ai/models.js", "js/ai/params.js", "js/ai/client.js",
+  "js/ai/context.js", "js/ai/attachments.js", "js/ai/history.js", "js/ai/ui.js",
+  "js/ai/providers/gemini-direct.js", "js/ai/providers/firebase-ai-logic.js",
   "js/tabs/planner.js", "js/tabs/sop.js", "js/tabs/calc.js", "js/tabs/ai.js", "js/tabs/settings.js"
 ];
 const CDN = [
