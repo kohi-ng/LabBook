@@ -43,6 +43,25 @@ export function goToProgress(sectionId = null, stepId = null) {
   window.scrollTo({ top: 0, behavior: "smooth" });
 }
 
+/** Chèn câu trả lời từ tab AI vào ô Hiện tượng hoặc Giải thích & PTPƯ của bước đang mở (không tự lưu). */
+export function insertAiText(field, text, mode = "replace") {
+  if (!selectedStepId || !text || !["observation", "explanation"].includes(field)) return false;
+  const id = selectedStepId;
+  const log = state.logs[id];
+  if (log) editing.add(id);
+  const d = (drafts[id] ||= {
+    value: log?.input_data != null ? String(log.input_data) : "",
+    observation: log?.observation_text || "",
+    explanation: log?.explanation_text || "",
+    photoItems: []
+  });
+  const current = String(d[field] || "").trim();
+  d[field] = mode === "append" && current ? `${current}\n\n${text.trim()}` : text.trim();
+  render();
+  updateStepProgress(id);
+  return true;
+}
+
 /* ---------- vẽ ---------- */
 function render() {
   document.body.classList.toggle("sop-open", !!(state.ready && state.activeRunId && selectedByUser));
@@ -286,6 +305,15 @@ function stepView(f) {
       </div>`;
   }
 
+  const flatIdx = curFlat.findIndex(item => item.step.id === id);
+  const prevStep = flatIdx > 0 ? curFlat[flatIdx - 1] : null;
+  const nextStep = flatIdx >= 0 && flatIdx < curFlat.length - 1 ? curFlat[flatIdx + 1] : null;
+  body += `<div class="btn-row sop-step-nav">
+    <button type="button" class="btn sm" data-act="step-nav" data-section="${esc(prevStep?.sec.id || "")}" data-step="${esc(prevStep?.step.id || "")}" ${prevStep ? "" : "disabled"}>‹ Bước trước</button>
+    <button type="button" class="btn sm" data-act="ask-ai-step" data-step="${esc(id)}">Hỏi AI về bước này</button>
+    <button type="button" class="btn sm" data-act="step-nav" data-section="${esc(nextStep?.sec.id || "")}" data-step="${esc(nextStep?.step.id || "")}" ${nextStep ? "" : "disabled"}>Bước kế ›</button>
+  </div>`;
+
   return `<article class="sopstep" data-step="${id}">${body}</article>`;
 }
 
@@ -426,6 +454,10 @@ async function onClick(e) {
     }
     case "cancel-edit": return cancelEdit(id);
     case "select-section": return goToProgress(btn.dataset.section);
+    case "step-nav": return goToProgress(btn.dataset.section || null, btn.dataset.step || null);
+    case "ask-ai-step":
+      window.labmanaOpenAiWithContext?.({ contextIds: id ? [`step:${id}`] : [] });
+      break;
     case "toggle-exp": expOpen = !expOpen; render(); break;
     case "toggle-section": sectionOpen = !sectionOpen; render(); break;
     case "view-photo": return openPhotoViewer(id, btn.dataset.photoKey);
