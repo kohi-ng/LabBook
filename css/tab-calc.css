@@ -1,0 +1,122 @@
+/* =========================================================================
+   Bartender — trình hướng dẫn từng bước + quy đổi đơn vị
+   ========================================================================= */
+.bt{ display:block; }
+.bt-modes{ display:grid; grid-template-columns:1fr 1fr; border-bottom:1px solid var(--line); margin-bottom:14px; }
+.bt-modes button{ position:relative; min-height:46px; border:0; background:transparent; font:inherit; font-size:.9375rem; font-weight:500; color: var(--muted); cursor:pointer; touch-action:manipulation; }
+.bt-modes button.on{ color: var(--accent); font-weight:600; }
+.bt-modes button.on::after{ content:""; position:absolute; left:20%; right:20%; bottom:-1px; height:3px; border-radius:3px 3px 0 0; background: var(--accent); }
+
+.bt-progress{ display:flex; align-items:center; gap:8px; margin-bottom:8px; font-size:.875rem; color: var(--muted); }
+.bt-progress b{ color: var(--ink); font-weight:600; }
+
+.bt-sum{ display:flex; flex-wrap:wrap; gap:0 4px; margin:0 0 6px -8px; }
+.bt-sumchip{ display:inline-flex; align-items:center; gap:6px; min-height:40px; padding:0 8px; border:0; background:none; color: var(--ink); font:inherit; font-size:.875rem; cursor:pointer; max-width:100%; text-align:left; }
+.bt-sumchip b{ color: var(--accent-ink); }
+.bt-sumchip i{ font-style:normal; font-size:.8125rem; font-weight:600; color: var(--accent); }
+
+.bt-panel{ animation: fade .18s var(--ease); }
+.bt-q{ margin:4px 0 10px; font-size:1.0625rem; font-weight:600; }
+.bt-sub{ margin:16px 0 4px; color: var(--muted); font-size:.75rem; font-weight:600; text-transform:uppercase; letter-spacing:.05em; }
+
+.bt-quick{ display:flex; flex-wrap:wrap; gap:8px; }
+.bt-qchip{ min-height:40px; padding:0 14px; border:1px solid var(--line-strong); border-radius: var(--r-pill); background: var(--bg); font:inherit; font-weight:600; font-size:.9rem; color: var(--ink); cursor:pointer; touch-action:manipulation; }
+.bt-qchip:active{ background: var(--accent-soft); }
+.bt-chemlist{ display:flex; flex-direction:column; margin-top:8px; border-top:1px solid var(--line); }   /* khung giãn theo số hóa chất, không cuộn riêng */
+.bt-chem{ display:grid; grid-template-columns:112px minmax(0,1fr) 62px; align-items:start; gap:10px; width:100%; min-height:56px; padding:8px 4px; border:0; border-bottom:1px solid var(--line); background:none; color: var(--ink); font:inherit; text-align:left; cursor:pointer; touch-action:manipulation; }
+.bt-chem:active{ background: var(--surface-2); }
+.bt-chem.on{ background: var(--accent-soft); }
+.bt-chem-f{ font-weight:700; font-size:.9375rem; line-height:1.3; color: var(--accent-ink); overflow-wrap:anywhere; word-break:break-word; min-width:0; }
+.bt-chem-n{ display:flex; flex-direction:column; min-width:0; font-size:.9rem; font-weight:500; line-height:1.3; white-space:normal; overflow-wrap:break-word; }
+.bt-chem-n small{ color: var(--muted); font-weight:400; font-size:.75rem; }
+.bt-tag{ font-size:.75rem; font-weight:500; line-height:1.3; text-align:right; justify-self:end; color: var(--muted); }
+.bt-tag.acid{ color: var(--warn); }
+.bt-tag.base{ color: var(--accent-ink); }
+.bt-tag.oxidizer{ color: var(--chem-oxidizer); }
+.bt-tag.toxic{ color: var(--err); }
+.bt-tag.salt{ color: var(--ok); }
+
+.bt-opt{ display:block; width:100%; padding:16px 4px; border:0; border-bottom:1px solid var(--line); background:none; color: var(--ink); font:inherit; text-align:left; cursor:pointer; touch-action:manipulation; }
+.bt-opt:first-of-type{ border-top:1px solid var(--line); }
+.bt-opt:active{ background: var(--surface-2); }
+.bt-opt.on{ background: var(--accent-soft); }
+.bt-opt[disabled]{ opacity:.5; cursor:not-allowed; }
+.bt-opt b{ display:block; font-size:1rem; font-weight:600; }
+.bt-opt small{ display:block; margin-top:2px; color: var(--muted); font-size:.8125rem; }
+
+.bt-block{ padding:14px 0 6px; border-top:1px solid var(--line); }
+.bt-block:first-child{ border-top:0; padding-top:4px; }
+.bt-bh{ font-weight:600; font-size:.9375rem; margin-bottom:8px; }
+.bt-block .lbl{ margin:12px 0 0; }
+.bt-block .inp-unit .unit{ min-width:5.2em; font-size:.8125rem; }
+.bt-block .inp-unit .inp{ min-width:0; }
+.bt-hint{ display:block; margin-top:4px; font-size:.75rem; font-weight:400; color: var(--muted); }
+.bt-note{ margin:10px 0 0; font-size:.8125rem; color: var(--muted); }
+.bt-scale{ min-width:5.2em; min-height:48px; padding:0 8px; border:1px solid var(--line-strong); border-radius: var(--r); background: var(--bg); color: var(--ink-soft); font:inherit; font-size:.875rem; font-weight:500; }
+
+.bt-units{ display:grid; grid-template-columns:repeat(4,1fr); border:1px solid var(--line-strong); border-radius: var(--r); overflow:hidden; }
+.bt-unit{ display:flex; flex-direction:column; align-items:center; justify-content:center; gap:1px; min-height:50px; padding:4px 2px; border:0; border-left:1px solid var(--line-strong); background: var(--bg); color: var(--ink); font:inherit; cursor:pointer; touch-action:manipulation; }
+.bt-unit:first-child{ border-left:0; }
+.bt-unit b{ font-size:.875rem; font-weight:600; }
+.bt-unit small{ font-size:.625rem; color: var(--muted); line-height:1.1; text-align:center; }
+.bt-unit:active{ background: var(--accent-soft); }
+.bt-unit.on{ background: var(--accent-soft); color: var(--accent-ink); }
+.bt-unit.on small{ color: var(--accent-ink); }
+
+.bt-nhints{ display:flex; flex-wrap:wrap; gap:8px; margin-top:8px; }
+.bt-nhint{ display:inline-flex; flex-direction:column; align-items:flex-start; padding:6px 12px; border:1px solid var(--accent); border-radius: var(--r); background: var(--bg); color: var(--accent-ink); font:inherit; font-size:.8125rem; font-weight:600; cursor:pointer; text-align:left; }
+.bt-nhint small{ font-size:.6875rem; font-weight:400; color: var(--ink-soft); }
+.bt-nhint:active{ background: var(--accent-soft); }
+
+.bt-live{ margin:14px 0 0; min-height:58px; }   /* giữ chiều cao cố định → không giật khi đổi giữa thông báo và kết quả */
+.bt-live-ok{ display:flex; align-items:baseline; justify-content:space-between; gap:10px; padding:12px 0; border-top:1px solid var(--line); border-bottom:1px solid var(--line); }
+.bt-live-ok span{ min-width:0; font-size:.875rem; color: var(--muted); overflow-wrap:anywhere; }
+.bt-live-ok b{ min-width:0; max-width:62%; font-size:1.25rem; color: var(--ok); text-align:right; overflow-wrap:anywhere; }
+.bt-live-msg{ padding:8px 0; font-size:.875rem; color: var(--muted); }
+.bt-live-msg.error{ color: var(--err); }
+.bt-nav{ display:flex; gap:8px; margin:14px 0 4px; }
+.bt-nav .btn{ flex:1; min-height:48px; }
+.bt-nav .btn.primary{ flex:1.4; }
+
+.bt-hero{ padding:8px 0 16px; margin-bottom:8px; border-bottom:1px solid var(--line); }
+.bt-hero-k{ font-size:.75rem; font-weight:600; letter-spacing:.05em; text-transform:uppercase; color: var(--muted); }
+.bt-hero-v{ margin:4px 0 6px; font-size:2.25rem; font-weight:700; letter-spacing:-.02em; line-height:1.1; color: var(--ink); overflow-wrap:anywhere; }
+.bt-hero-s{ font-size:.8125rem; color: var(--muted); overflow-wrap:anywhere; }
+.bt-warn{ margin:8px 0; padding:2px 0 2px 12px; border-left:3px solid var(--warn); font-size:.875rem; }
+.bt-rows{ margin-bottom:8px; }
+.bt-row{ display:flex; justify-content:space-between; align-items:baseline; gap:12px; padding:10px 0; border-bottom:1px solid var(--line); font-size:.9rem; }
+.bt-row span{ color: var(--ink-soft); min-width:0; overflow-wrap:anywhere; }
+.bt-row b{ flex:0 1 auto; min-width:0; max-width:62%; text-align:right; overflow-wrap:anywhere; font-weight:600; }
+.bt-equiv{ display:flex; flex-wrap:wrap; align-items:center; gap:4px 12px; margin:12px 0; font-size:.8125rem; color: var(--muted); }
+.bt-equiv span{ flex:1 1 100%; font-weight:600; text-transform:uppercase; letter-spacing:.04em; font-size:.75rem; }
+.bt-equiv i{ font-style:normal; color: var(--ink); font-weight:500; }
+.bt-steps{ margin:0 0 10px; padding-left:22px; }
+.bt-steps li{ margin-bottom:10px; padding-left:4px; font-size:.9375rem; line-height:1.55; }
+.bt-steps li::marker{ color: var(--accent); font-weight:700; }
+.bt-basis{ margin:6px 0 12px; font-size:.8125rem; color: var(--muted); line-height:1.5; overflow-x:auto; }
+
+.bt-pill{ display:flex; align-items:center; gap:8px; width:100%; min-height:48px; padding:6px 12px; border:1px solid var(--line-strong); border-radius: var(--r); background: var(--bg); color: var(--ink); font:inherit; font-size:.9375rem; text-align:left; cursor:pointer; }
+.bt-pill b{ color: var(--accent-ink); }
+.bt-pill i{ margin-left:auto; font-style:normal; font-size:.8125rem; font-weight:600; color: var(--accent); }
+.bt-block #bt-search{ margin-top:10px; }
+.bt-link{ margin-top:6px; padding:0; min-height:40px; border:0; background:none; color: var(--accent); font:inherit; font-size:.8125rem; font-weight:600; cursor:pointer; text-align:left; }
+.bt-grid3{ display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; }
+.bt-grid3 .lbl{ margin:0; font-size:.75rem; }
+.bt-grid3 .inp{ padding:8px; min-height:44px; }
+.bt-tiles{ display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:0; border-top:1px solid var(--line); border-left:1px solid var(--line); }
+.bt-tile{ display:flex; flex-direction:column; align-items:flex-start; gap:2px; min-height:80px; padding:10px 12px; border:0; border-right:1px solid var(--line); border-bottom:1px solid var(--line); background: var(--bg); color: var(--ink); font:inherit; text-align:left; cursor:pointer; touch-action:manipulation; }
+.bt-tile:active:not([disabled]){ background: var(--accent-soft); }
+.bt-tile-k{ font-size:.75rem; font-weight:600; color: var(--accent-ink); }
+.bt-tile b{ font-size:1.1875rem; font-weight:600; line-height:1.2; overflow-wrap:anywhere; }
+.bt-tile small{ font-size:.6875rem; color: var(--muted); }
+.bt-tile em{ font-style:normal; font-size:.8125rem; color: var(--warn); margin:3px 0; }
+.bt-tile em.e{ color: var(--err); }
+.bt-tile.src{ background: var(--accent-soft); }
+.bt-tile.na{ cursor:default; }
+.bt-dash{ color: var(--muted-2); }
+
+@media(max-width:380px){
+  .bt-hero-v{ font-size:2rem; }
+  .bt-chem{ grid-template-columns:96px minmax(0,1fr); }
+  .bt-chem .bt-tag{ display:none; }
+}

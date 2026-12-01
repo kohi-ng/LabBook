@@ -10,8 +10,18 @@
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
-  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500&display=swap">
+  <link rel="stylesheet" href="css/tokens.css">
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/layout.css">
+  <link rel="stylesheet" href="css/components.css">
+  <link rel="stylesheet" href="css/tab-planner.css">
+  <link rel="stylesheet" href="css/tab-sop.css">
+  <link rel="stylesheet" href="css/tab-calc.css">
+  <link rel="stylesheet" href="css/tab-settings.css">
+  <link rel="stylesheet" href="css/ai.css">
+  <link rel="stylesheet" href="css/lab3d.css">
+  <link rel="stylesheet" href="css/intro.css">
   <!-- Intro chỉ chạy ở phiên mới (tab/cửa sổ mới); tải lại trong cùng phiên thì bỏ qua -->
   <script>try{if(!sessionStorage.getItem("labmana.intro")){sessionStorage.setItem("labmana.intro","1");document.documentElement.classList.add("intro-on");}}catch(e){}</script>
 
@@ -19,9 +29,7 @@
   <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/mhchem.min.js"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
-  <!-- Mô phỏng 3D (Bước 4/4 tab Pha chế): Three.js + GSAP 3, đều có trong pre-cache của sw.js -->
-  <script defer src="https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js"></script>
-  <script defer src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js"></script>
+  <!-- Three.js 0.149 và GSAP 3.12.5 được nạp lười trong js/tabs/calc.js khi mở mô phỏng 3D -->
 </head>
 <body>
   <div id="intro" aria-hidden="true"><canvas></canvas><div class="intro-logo">LABMANA</div></div>

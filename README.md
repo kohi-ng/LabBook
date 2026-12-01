@@ -34,31 +34,32 @@ bước sẽ được ghi nhận tự động. Nếu chưa ủy quyền, khi lư
 - **Tab Quy trình**: danh sách bài đã lên kế hoạch; chọn bài rồi dùng các nút tròn dưới tên bài để
   chuyển thí nghiệm và các nút bước để chuyển thao tác. Màn hình chỉ hiện thao tác đang chọn, không
   phải cuộn qua danh sách nhiều bước. Menu **Tiến trình** cũng mở thẳng tới thí nghiệm/thao tác.
-- **Pha chế** (tính pha dung dịch + quy đổi đơn vị) là một tab riêng ở thanh dưới; **AI** là tab chat Gemini (cấu hình đọc từ Firestore `config/gemini`)
-  nhanh mà không rời khỏi tab đang làm — mở rộng danh mục hóa chất theo đúng các chất dùng
-  xuyên suốt giáo trình (KMnO₄, K₂Cr₂O₇, Na₂S₂O₃·5H₂O, phèn nhôm-kali, muối Mohr…).
+- **Pha chế** (tính pha dung dịch + quy đổi đơn vị + mô phỏng 3D nạp lười) là một tab riêng ở thanh dưới; **AI** hỗ trợ hai provider (**Gemini Direct** đọc `config/gemini` hoặc **Firebase AI Logic** qua App Check — xem `SETUP_AI.md`), streaming + nút Dừng, chip ngữ cảnh, đính kèm ảnh/PDF và chèn trực tiếp vào Hiện tượng / Giải thích.
 
 ## Cấu trúc
 
 ```
 index.html            khung + topbar (logo = Tiến trình, Kế hoạch, Cài đặt) + Bottom Nav 3 tab (Quy trình, Pha chế, AI)
-css/style.css         giao diện Apple-style sáng, mobile-first
-js/app.js             điều hướng tab, trạng thái kết nối, FAB sheet
+css/*.css             hệ thiết kế tách module theo token (tokens, base, layout, components, tab-*, ai, lab3d, intro) — xem docs/CSS_GUIDE.md
+js/app.js             điều hướng tab, trạng thái kết nối, Menu Tiến trình (tìm kiếm & lọc), nút nổi "Hỏi AI" khi bôi đen
 js/firebase.js        ⚙️ DÁN firebaseConfig Ở ĐÂY; đăng nhập ẩn danh; cache ngoại tuyến
 js/drive.js           ⚙️ DÁN URL Web App (Apps Script) Ở ĐÂY; tải/xóa ảnh Drive
 js/store.js           dữ liệu real-time (onSnapshot) dùng chung các tab
-js/utils.js           modal, toast, chuyển ảnh sang base64, chọn tên, KaTeX…
-js/plan-logic.js       logic thuần: validate, flatten, rẽ nhánh, computeFlow
+js/utils.js           modal, toast, richHtml, KaTeX + mhchem…
+js/plan-logic.js      logic thuần: validate, flatten, rẽ nhánh, computeFlow
+js/ai/*               hệ thống AI tách module (config, models, params, client, context, attachments, history, ui, providers/*)
+js/ai-compose.js      AI soạn thảo SOP trong Kế hoạch (dùng chung js/ai/*)
 js/tabs/planner.js    Tab 1 — Kế hoạch (Thí nghiệm → Thao tác, ảnh qua Drive)
-js/tabs/sop.js        Tab 2 — Quy trình (một thao tác mỗi màn hình + data logger)
-js/tabs/calc.js       Tab Pha chế
-js/tabs/ai.js         Tab AI (chat Gemini)
-js/tabs/settings.js   Tab 3 — Cài đặt (thành viên, xuất báo cáo)
-GAS/code.gs           Apps Script — nhận/xóa ảnh, gọi xuất báo cáo
-GAS/report.gs         Apps Script — tạo Google Docs từ nhật ký
-GAS/math-render.gs    Apps Script — công thức → Unicode và bảng Markdown trong Docs
+js/tabs/sop.js        Tab 2 — Quy trình (một thao tác mỗi màn hình + data logger + chèn AI)
+js/tabs/calc.js       Tab Pha chế (nạp lười Three.js/GSAP khi mở mô phỏng 3D)
+js/tabs/ai.js         Tab AI (wrapper mỏng gọi js/ai/ui.js)
+js/tabs/settings.js   Tab 3 — Cài đặt (6 nhóm accordion: Thành viên, Báo cáo, Hóa chất, AI, Thiết bị, Giới thiệu)
+GAS/*                 Apps Script — nhận/xóa ảnh, tạo Google Docs từ nhật ký
 firestore.rules       quy tắc bảo mật Firestore
-examples/*.json        bài mẫu trích từ giáo trình (dùng nút "Nhập JSON")
+examples/*.json       bài mẫu trích từ giáo trình (dùng nút "Nhập JSON")
+tests/                lab3d.test.mjs (3D E2E) & ai-logic.test.mjs (unit test thuần cho js/ai/*)
+SETUP_AI.md           hướng dẫn cấu hình 2 provider AI & bảo mật
+docs/CSS_GUIDE.md     hướng dẫn hệ thống token & quy ước CSS
 SCHEMA.md             thiết kế dữ liệu
 ```
 

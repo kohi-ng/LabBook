@@ -7,6 +7,19 @@ import { KIND_LABEL, CUSTOM_PREFIX } from "../chem-logic.js";
 import { driveCreateReport, isDriveConfigured } from "../drive.js";
 import { normalizeExperiment, flatten, secTagSp, photoCaption, parseNum } from "../plan-logic.js";
 import { wakeSupported, wakeIsOn, setWake } from "../wake-lock.js";
+import {
+  PROVIDERS,
+  getProvider,
+  setProvider,
+  getRecaptchaSiteKey,
+  setRecaptchaSiteKey,
+  isAiConfigured,
+  clearDirectCache
+} from "../ai/config.js";
+import { MODELS } from "../ai/models.js";
+import { readSettings, saveSettings } from "../ai/params.js";
+import { generateOnce, getAiErrorMessage } from "../ai/client.js";
+import { clearAllHistory } from "../ai/history.js";
 
 let root;
 const CFG = () => doc(db, "config", "lab");
@@ -43,87 +56,162 @@ function localDate() {
   return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
 }
 
+let aiTestResult = "";
+let aiTesting = false;
+
 function render() {
   if (!state.ready) { root.innerHTML = statusCard(state); return; }
   const keep = root.querySelector("#st-names")?.value || "";
+  const openGroups = new Set([...root.querySelectorAll("details.settings-group[open]")].map(d => d.dataset.group));
+  if (!openGroups.size) openGroups.add("team");
+
   const team = state.team;
   if (!reportForm.experimentId && state.experiments.length) reportForm.experimentId = state.experiments[0].id;
   const selectedExperiment = state.experiments.find(exp => exp.id === reportForm.experimentId);
   if (!reportForm.titleEdited) reportForm.reportTitle = selectedExperiment?.title || "";
   if (!reportForm.peopleEdited) reportForm.peopleText = defaultPeopleText();
+
+  const aiProvider = getProvider();
+  const aiSettings = readSettings();
+  const aiConfigured = isAiConfigured();
+  const recaptchaKey = getRecaptchaSiteKey();
+
   root.innerHTML = `
-    <div class="page-head head-row"><h2>Cài đặt</h2>
-      <label class="wake-switch ${wakeSupported() ? "" : "off"}" title="${wakeSupported() ? "Không tự tắt màn hình khi đang dùng LABMANA" : "Trình duyệt này không hỗ trợ giữ sáng màn hình"}">
-        <span>Giữ sáng màn hình</span>
-        <input type="checkbox" role="switch" id="st-wake" ${wakeIsOn() && wakeSupported() ? "checked" : ""} ${wakeSupported() ? "" : "disabled"}>
-        <i class="sw" aria-hidden="true"></i>
-      </label></div>
-    <div class="section"><h3>Thành viên</h3>
-      <div class="inline">
-        <input class="inp" id="st-names" placeholder="Họ tên - MSSV (nhiều người: cách nhau dấu phẩy)" autocomplete="off">
-        <button class="btn primary" data-act="add">Thêm</button>
+    <div class="page-head"><h2>Cài đặt</h2></div>
+
+    <details class="settings-group" data-group="team" ${openGroups.has("team") ? "open" : ""}>
+      <summary><span>Thành viên &amp; ủy quyền</span><span class="chev" aria-hidden="true"></span></summary>
+      <div class="settings-group-body">
+        <div class="inline">
+          <input class="inp" id="st-names" placeholder="Họ tên - MSSV (nhiều người: cách nhau dấu phẩy)" autocomplete="off">
+          <button class="btn primary" data-act="add">Thêm</button>
+        </div>
+        <ul class="members">${team.length ? team.map(n => `<li><span class="nm">${esc(n)}</span>
+          ${state.teamIds[n] ? `<span class="mssv">${esc(state.teamIds[n])}</span>` : '<span class="mssv none">Chưa có MSSV</span>'}
+          <button class="link-btn" data-act="rename" data-name="${esc(n)}">Sửa</button>
+          <button class="link-btn danger" data-act="del" data-name="${esc(n)}">Xóa</button></li>`).join("") : '<li class="muted">Chưa có thành viên.</li>'}</ul>
       </div>
-      <ul class="members">${team.length ? team.map(n => `<li><span class="nm">${esc(n)}</span>
-        ${state.teamIds[n] ? `<span class="mssv">${esc(state.teamIds[n])}</span>` : '<span class="mssv none">Chưa có MSSV</span>'}
-        <button class="link-btn" data-act="rename" data-name="${esc(n)}">Sửa</button>
-        <button class="link-btn danger" data-act="del" data-name="${esc(n)}">Xóa</button></li>`).join("") : '<li class="muted">Chưa có thành viên.</li>'}</ul>
-    </div>
+    </details>
 
-    <div class="section"><h3>Hóa chất pha chế</h3>
-      <p class="muted small">Thêm hóa chất riêng vào danh sách của tab Pha chế (dùng chung cho mọi thiết bị). Đặt sẵn khối lượng mol, độ tinh khiết hoặc nồng độ/khối lượng riêng để khỏi nhập lại.</p>
-      <ul class="members chem-cfg">${(state.customChems || []).length ? state.customChems.map(c => `<li><span class="nm"><b>${esc(c.formula || "—")}</b> ${esc(c.name)}</span>
-        <span class="mssv">${esc(chemMeta(c))}</span>
-        <button class="link-btn" data-act="chem-edit" data-id="${esc(c.id)}">Sửa</button>
-        <button class="link-btn danger" data-act="chem-del" data-id="${esc(c.id)}">Xóa</button></li>`).join("") : '<li class="muted">Chưa thêm hóa chất nào.</li>'}</ul>
-      <button type="button" class="btn block" data-act="chem-add">Thêm hóa chất</button>
-    </div>
+    <details class="settings-group" data-group="report" ${openGroups.has("report") ? "open" : ""}>
+      <summary><span>Xuất báo cáo</span><span class="chev" aria-hidden="true"></span></summary>
+      <div class="settings-group-body report-card">
+        ${!isDriveConfigured ? '<p class="muted small">Chưa cấu hình Google Drive. Xem <code>js/drive.js</code>.</p>' : ""}
+        <div class="report-form">
+          <label class="lbl">Bài
+            <select class="inp" data-report-field="experimentId">
+              ${state.experiments.length ? state.experiments.map(exp => `<option value="${esc(exp.id)}" ${reportForm.experimentId === exp.id ? "selected" : ""}>${esc(exp.title || "(không tên)")}</option>`).join("") : '<option value="">Chưa có bài</option>'}
+            </select>
+          </label>
+          <label class="lbl">Tên bài trong báo cáo
+            <input class="inp" data-report-field="reportTitle" value="${esc(reportForm.reportTitle)}" autocomplete="off">
+          </label>
+          <label class="lbl report-people-label">Họ và tên - MSSV (mỗi người một dòng)
+            <textarea class="inp" rows="4" data-report-field="peopleText" placeholder="Phan Văn A - 123456&#10;Nguyễn Văn B - 234567">${esc(reportForm.peopleText)}</textarea>
+          </label>
+          <div class="report-people-hint">
+            <button type="button" class="link-btn" data-act="reset-report-defaults">Lấy lại từ danh sách thành viên</button>
+          </div>
+          <label class="lbl">Nhóm
+            <input class="inp" data-report-field="group" value="${esc(reportForm.group)}" autocomplete="off">
+          </label>
+          <label class="lbl">Ngày
+            <input class="inp" type="date" data-report-field="date" value="${esc(reportForm.date)}">
+          </label>
+          <label class="lbl">Học kỳ / năm học
+            <input class="inp" data-report-field="semester" value="${esc(reportForm.semester)}">
+          </label>
+        </div>
+        <div class="lbl-t">Nội dung</div>
+        <div class="report-options">
+          <label><input type="checkbox" data-report-field="includeMeasurement" ${reportForm.includeMeasurement ? "checked" : ""}> Số liệu</label>
+          <label><input type="checkbox" data-report-field="includeObservation" ${reportForm.includeObservation ? "checked" : ""}> Hiện tượng</label>
+          <label><input type="checkbox" data-report-field="includeExplanation" ${reportForm.includeExplanation ? "checked" : ""}> Giải thích / PTPƯ</label>
+          <label><input type="checkbox" data-report-field="includePhotos" ${reportForm.includePhotos ? "checked" : ""}> Ảnh</label>
+        </div>
+        <button type="button" class="btn primary report-submit" data-act="export-report" ${reportBusy || !isDriveConfigured || !state.experiments.length ? "disabled" : ""}>
+          ${reportBusy ? "Đang tạo tài liệu…" : "Tạo Google Docs"}
+        </button>
+        <button type="button" class="btn report-preview" data-act="preview-report" ${reportBusy || !state.experiments.length ? "disabled" : ""}>Xem trước</button>
+        ${lastReport ? `<p class="report-result"><span>Đã tạo: ${esc(lastReport.name)}</span><a class="btn primary" href="${esc(lastReport.url)}" target="_blank" rel="noopener noreferrer">Xem báo cáo</a></p>` : ""}
+      </div>
+    </details>
 
-    <div class="section report-card"><h3>Xuất báo cáo</h3>
-      ${!isDriveConfigured ? '<p class="muted small">Chưa cấu hình Google Drive. Xem <code>js/drive.js</code>.</p>' : ""}
-      <div class="report-form">
-        <label class="lbl">Bài
-          <select class="inp" data-report-field="experimentId">
-            ${state.experiments.length ? state.experiments.map(exp => `<option value="${esc(exp.id)}" ${reportForm.experimentId === exp.id ? "selected" : ""}>${esc(exp.title || "(không tên)")}</option>`).join("") : '<option value="">Chưa có bài</option>'}
+    <details class="settings-group" data-group="chems" ${openGroups.has("chems") ? "open" : ""}>
+      <summary><span>Hóa chất pha chế</span><span class="chev" aria-hidden="true"></span></summary>
+      <div class="settings-group-body">
+        <p class="muted small">Thêm hóa chất riêng vào danh sách của tab Pha chế (dùng chung cho mọi thiết bị).</p>
+        <ul class="members chem-cfg">${(state.customChems || []).length ? state.customChems.map(c => `<li><span class="nm"><b>${esc(c.formula || "—")}</b> ${esc(c.name)}</span>
+          <span class="mssv">${esc(chemMeta(c))}</span>
+          <button class="link-btn" data-act="chem-edit" data-id="${esc(c.id)}">Sửa</button>
+          <button class="link-btn danger" data-act="chem-del" data-id="${esc(c.id)}">Xóa</button></li>`).join("") : '<li class="muted">Chưa thêm hóa chất nào.</li>'}</ul>
+        <button type="button" class="btn block" data-act="chem-add">Thêm hóa chất</button>
+      </div>
+    </details>
+
+    <details class="settings-group" data-group="ai" ${openGroups.has("ai") ? "open" : ""}>
+      <summary><span>AI</span><span class="chev" aria-hidden="true"></span></summary>
+      <div class="settings-group-body">
+        <p class="small">Trạng thái: <b>${aiConfigured ? "Đã cấu hình" : "Chưa cấu hình"}</b></p>
+        <label class="lbl">Nhà cung cấp (Provider)
+          <select class="inp" data-ai-cfg="provider">
+            <option value="${PROVIDERS.DIRECT}" ${aiProvider === PROVIDERS.DIRECT ? "selected" : ""}>Gemini Direct (REST + config/gemini)</option>
+            <option value="${PROVIDERS.FIREBASE_AI_LOGIC}" ${aiProvider === PROVIDERS.FIREBASE_AI_LOGIC ? "selected" : ""}>Firebase AI Logic (Agent Platform + App Check)</option>
           </select>
         </label>
-        <label class="lbl">Tên bài trong báo cáo
-          <input class="inp" data-report-field="reportTitle" value="${esc(reportForm.reportTitle)}" autocomplete="off">
+        ${aiProvider === PROVIDERS.DIRECT
+          ? `<div class="notice"><p class="small"><b>Cảnh báo bảo mật:</b> API key đang được trình duyệt đọc từ Firestore <code>config/gemini</code>. Hãy giới hạn key theo HTTP referrer của domain GitHub Pages và đặt hạn mức/budget trên Google Cloud (xem <a href="SETUP_AI.md" target="_blank" rel="noopener noreferrer">SETUP_AI.md</a>).</p></div>`
+          : `<label class="lbl">reCAPTCHA Enterprise Site Key (App Check)
+              <input class="inp" data-ai-cfg="recaptcha" value="${esc(recaptchaKey)}" placeholder="YOUR_RECAPTCHA_ENTERPRISE_SITE_KEY" autocomplete="off">
+            </label>
+            <p class="muted small">Cần gói Firebase Blaze, bật Agent Platform Gemini API và App Check Enforced. Xem <a href="SETUP_AI.md" target="_blank" rel="noopener noreferrer">SETUP_AI.md</a>.</p>`}
+        <label class="lbl">Mô hình mặc định
+          <select class="inp" data-ai-cfg="modelId">
+            ${MODELS.map(m => `<option value="${esc(m.id)}" ${aiSettings.modelId === m.id ? "selected" : ""}>${esc(m.label)}${m.deprecated ? " (Cũ)" : ""}</option>`).join("")}
+          </select>
         </label>
-        <label class="lbl report-people-label">Họ và tên - MSSV (mỗi người một dòng)
-          <textarea class="inp" rows="4" data-report-field="peopleText" placeholder="Phan Văn A - 123456&#10;Nguyễn Văn B - 234567">${esc(reportForm.peopleText)}</textarea>
-        </label>
-        <div class="report-people-hint">
-          <button type="button" class="link-btn" data-act="reset-report-defaults">Lấy lại từ danh sách thành viên</button>
+        <div class="btn-row">
+          <button type="button" class="btn sm primary" data-act="ai-test" ${aiTesting ? "disabled" : ""}>${aiTesting ? "Đang kiểm tra…" : "Kiểm tra kết nối"}</button>
+          <button type="button" class="btn sm" data-act="ai-clear-cache">Tải lại cấu hình</button>
+          <button type="button" class="btn sm danger" data-act="ai-clear-history">Xóa lịch sử chat</button>
         </div>
-        <label class="lbl">Nhóm
-          <input class="inp" data-report-field="group" value="${esc(reportForm.group)}" autocomplete="off">
-        </label>
-        <label class="lbl">Ngày
-          <input class="inp" type="date" data-report-field="date" value="${esc(reportForm.date)}">
-        </label>
-        <label class="lbl">Học kỳ / năm học
-          <input class="inp" data-report-field="semester" value="${esc(reportForm.semester)}">
-        </label>
+        ${aiTestResult ? `<p class="small muted">${esc(aiTestResult)}</p>` : ""}
       </div>
-      <div class="lbl-t">Nội dung</div>
-      <div class="report-options">
-        <label><input type="checkbox" data-report-field="includeMeasurement" ${reportForm.includeMeasurement ? "checked" : ""}> Số liệu</label>
-        <label><input type="checkbox" data-report-field="includeObservation" ${reportForm.includeObservation ? "checked" : ""}> Hiện tượng</label>
-        <label><input type="checkbox" data-report-field="includeExplanation" ${reportForm.includeExplanation ? "checked" : ""}> Giải thích / PTPƯ</label>
-        <label><input type="checkbox" data-report-field="includePhotos" ${reportForm.includePhotos ? "checked" : ""}> Ảnh</label>
-      </div>
-      <button type="button" class="btn primary report-submit" data-act="export-report" ${reportBusy || !isDriveConfigured || !state.experiments.length ? "disabled" : ""}>
-        ${reportBusy ? "Đang tạo tài liệu…" : "Tạo Google Docs"}
-      </button>
-      <button type="button" class="btn report-preview" data-act="preview-report" ${reportBusy || !state.experiments.length ? "disabled" : ""}>Xem trước</button>
-      ${lastReport ? `<p class="report-result"><span>Đã tạo: ${esc(lastReport.name)}</span><a class="btn primary" href="${esc(lastReport.url)}" target="_blank" rel="noopener noreferrer">Xem báo cáo</a></p>` : ""}
-    </div>
+    </details>
 
-    <p class="tiny muted" style="margin-top:24px">LabMana v2.0 · Thiết bị <code>${esc((auth?.currentUser?.uid || "").slice(0, 6))}</code></p>`;
-  root.querySelector("#st-names").value = keep;
+    <details class="settings-group" data-group="device" ${openGroups.has("device") ? "open" : ""}>
+      <summary><span>Thiết bị</span><span class="chev" aria-hidden="true"></span></summary>
+      <div class="settings-group-body">
+        <label class="wake-switch ${wakeSupported() ? "" : "off"}" title="${wakeSupported() ? "Không tự tắt màn hình khi đang dùng LABMANA" : "Trình duyệt này không hỗ trợ giữ sáng màn hình"}">
+          <span>Giữ sáng màn hình</span>
+          <input type="checkbox" role="switch" id="st-wake" ${wakeIsOn() && wakeSupported() ? "checked" : ""} ${wakeSupported() ? "" : "disabled"}>
+          <i class="sw" aria-hidden="true"></i>
+        </label>
+        <div class="btn-row">
+          <button type="button" class="btn sm" data-act="clear-sw-cache">Xóa cache ngoại tuyến (Service Worker)</button>
+        </div>
+      </div>
+    </details>
+
+    <details class="settings-group" data-group="about" ${openGroups.has("about") ? "open" : ""}>
+      <summary><span>Giới thiệu</span><span class="chev" aria-hidden="true"></span></summary>
+      <div class="settings-group-body">
+        <p class="small"><b>LABMANA v2</b> (LabBook) · Thiết bị <code>${esc((auth?.currentUser?.uid || "").slice(0, 6))}</code></p>
+        <p class="small"><a href="SETUP_AI.md" target="_blank" rel="noopener noreferrer">Hướng dẫn cấu hình AI (SETUP_AI.md)</a> · <a href="README.md" target="_blank" rel="noopener noreferrer">README</a></p>
+      </div>
+    </details>`;
+  const namesInput = root.querySelector("#st-names");
+  if (namesInput) namesInput.value = keep;
 }
 
 function onReportInput(event) {
+  const aiCfg = event.target.dataset?.aiCfg;
+  if (aiCfg) {
+    if (aiCfg === "provider") { setProvider(event.target.value); render(); }
+    else if (aiCfg === "recaptcha") { setRecaptchaSiteKey(event.target.value); }
+    else if (aiCfg === "modelId") { saveSettings({ modelId: event.target.value }); }
+    return;
+  }
   const field = event.target.dataset?.reportField;
   if (!field) return;
   reportForm[field] = event.target.type === "checkbox" ? event.target.checked : event.target.value;
@@ -248,6 +336,56 @@ async function onClick(e) {
   if (btn.dataset.act === "chem-del") return deleteChem(btn.dataset.id);
   if (btn.dataset.act === "export-report") return exportReport();
   if (btn.dataset.act === "preview-report") return previewReport();
+  if (btn.dataset.act === "ai-test") {
+    if (aiTesting) return;
+    aiTesting = true;
+    aiTestResult = "Đang kiểm tra kết nối tới AI…";
+    render();
+    try {
+      const s = readSettings();
+      const res = await generateOnce({
+        modelId: s.modelId,
+        prompt: "Trả lời ngắn gọn 1 từ: OK",
+        params: { maxOutputTokens: 256 }
+      });
+      aiTestResult = `Kết nối thành công (${res.modelId}): ${res.text.slice(0, 60)}`;
+      toast("Kết nối AI thành công", "success");
+    } catch (err) {
+      aiTestResult = getAiErrorMessage(err);
+      toast(aiTestResult, "error", 4500);
+    } finally {
+      aiTesting = false;
+      render();
+    }
+    return;
+  }
+  if (btn.dataset.act === "ai-clear-cache") {
+    clearDirectCache();
+    aiTestResult = "Đã xóa cache cấu hình AI; lần gọi tiếp theo sẽ tải lại từ Firestore.";
+    toast("Đã xóa cache cấu hình AI", "success");
+    render();
+    return;
+  }
+  if (btn.dataset.act === "ai-clear-history") {
+    if (!(await confirmBox("Xóa toàn bộ lịch sử trò chuyện AI trên thiết bị này?", "Xóa"))) return;
+    clearAllHistory();
+    toast("Đã xóa lịch sử trò chuyện AI", "success");
+    return;
+  }
+  if (btn.dataset.act === "clear-sw-cache") {
+    if (!(await confirmBox("Xóa cache ngoại tuyến của Service Worker và tải lại trang?", "Xóa cache"))) return;
+    try {
+      const keys = await caches.keys();
+      await Promise.all(keys.map(k => caches.delete(k)));
+      const regs = await navigator.serviceWorker?.getRegistrations?.();
+      if (regs) await Promise.all(regs.map(r => r.unregister()));
+      toast("Đã xóa cache ngoại tuyến", "success");
+      setTimeout(() => location.reload(), 600);
+    } catch (err) {
+      toast("Không xóa được cache: " + err.message, "error");
+    }
+    return;
+  }
   if (btn.dataset.act === "del") {
     if (!(await confirmBox(`Xóa "${name}" khỏi danh sách?`, "Xóa"))) return;
     try {

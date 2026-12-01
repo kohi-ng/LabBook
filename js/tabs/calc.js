@@ -147,6 +147,9 @@ function act(a, val) {
       render(); break;
     }
     case "stage": toggleStage(); break;
+    case "ask-ai-calc":
+      window.labmanaOpenAiWithContext?.({ contextIds: ["calc"] });
+      break;
     case "copy":
       try { navigator.clipboard?.writeText(val).then(() => toast(`Đã sao chép ${val}`, "success", 1400)).catch(() => {}); } catch { /* ignore */ }
       break;
@@ -322,18 +325,44 @@ function step4() {
     <ol class="bt-steps">${r.steps.map(t => `<li>${esc(t)}</li>`).join("")}</ol>
     <p class="bt-basis"><b>Cơ sở tính:</b> ${esc(r.basis)}</p>
     <div class="safety"><h3>An toàn — ${esc(CHEMS[S.chem].formula || CHEMS[S.chem].name)}</h3><ul>${items.map(t => `<li>${esc(t)}</li>`).join("")}</ul></div>
-    <div class="bt-nav"><button type="button" class="btn" data-act="goStep" data-val="3">Sửa thông số</button>
-      <button type="button" class="btn primary" data-act="reset">Pha dung dịch khác</button></div>`;
+    <div class="bt-nav">
+      <button type="button" class="btn" data-act="goStep" data-val="3">Sửa thông số</button>
+      <button type="button" class="btn" data-act="ask-ai-calc">Gửi cho AI</button>
+      <button type="button" class="btn primary" data-act="reset">Pha dung dịch khác</button>
+    </div>`;
 }
 
-/* ---------- Mô phỏng 3D (js/lab-animator.js, nạp khi bấm Play) ---------- */
+/* ---------- Mô phỏng 3D (nạp lười Three.js + GSAP + lab-animator.js khi bấm Play) ---------- */
+const THREE_URL = "https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js";
+const GSAP_URL = "https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js";
+const loadedScripts = new Map();
+function loadScriptOnce(src) {
+  if (loadedScripts.has(src)) return loadedScripts.get(src);
+  const p = new Promise((resolve, reject) => {
+    const s = document.createElement("script");
+    s.src = src;
+    s.async = true;
+    s.onload = () => resolve();
+    s.onerror = () => { loadedScripts.delete(src); reject(new Error("Load failed: " + src)); };
+    document.head.appendChild(s);
+  });
+  loadedScripts.set(src, p);
+  return p;
+}
+async function ensure3dLibs() {
+  const jobs = [];
+  if (!window.THREE) jobs.push(loadScriptOnce(THREE_URL));
+  if (!window.gsap) jobs.push(loadScriptOnce(GSAP_URL));
+  if (jobs.length) await Promise.all(jobs);
+}
+
 let stage = null;
 function destroyStage() { if (stage) { try { stage.handle.destroy(); } catch { /* ignore */ } stage = null; } }
 async function toggleStage() {
   const wrap = root.querySelector("#bt-stage"), btn = root.querySelector(".lab3d-play");
   if (!wrap || !btn) return;
-  const g = window.gsap;
   if (stage) { // đóng: trượt gọn rồi giải phóng WebGL
+    const g = window.gsap;
     const done = () => { destroyStage(); wrap.hidden = true; wrap.style.height = ""; };
     btn.classList.remove("on"); btn.setAttribute("aria-expanded", "false");
     if (g) g.to(wrap, { height: 0, opacity: 0, duration: .35, ease: "power2.inOut", onComplete: done }); else done();
@@ -344,8 +373,10 @@ async function toggleStage() {
   btn.classList.add("on"); btn.setAttribute("aria-expanded", "true");
   wrap.hidden = false;
   try {
+    await ensure3dLibs();
     const mod = await import("../lab-animator.js");
     stage = { handle: mod.mount(wrap, r.anim) };
+    const g = window.gsap;
     if (g) g.fromTo(wrap, { height: 0, opacity: 0 }, { height: "auto", opacity: 1, duration: .45, ease: "power2.out" });
   } catch (e) {
     wrap.hidden = true; btn.classList.remove("on"); btn.setAttribute("aria-expanded", "false");
