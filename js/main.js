@@ -5,6 +5,7 @@ import { initShell, hideShell, closeShellRoute, updateShell } from "./ui/shell.j
 import { invalidateCatalogCache, listCatalog } from "./data/catalog.js";
 import { updateSearchCatalog } from "./ui/search-modal.js";
 import { setTocMode } from "./ui/toc.js";
+import { clearLessonContext } from "./ai/context.js";
 import { renderLogin } from "./ui/views/login.js";
 import { renderLibrary } from "./ui/views/library.js";
 import { renderUnit } from "./ui/views/unit.js";
@@ -20,17 +21,21 @@ let catalogData = null;
 let catalogLoading = false;
 let catalogError = null;
 let catalogRequest = null;
-let unitViewCleanup = null;
+let activeUnitController = null;
 let activeUnitToc = null;
 
 function disposeCurrentView() {
-  if (unitViewCleanup) {
-    const cleanup = unitViewCleanup;
-    unitViewCleanup = null;
-    cleanup();
+  if (activeUnitController) {
+    const controller = activeUnitController;
+    activeUnitController = null;
+    controller.cleanup();
   }
   activeUnitToc = null;
-  clear(document.getElementById("subbar"));
+  const subbar = document.getElementById("subbar");
+  if (subbar) {
+    delete subbar.dataset.unitId;
+    clear(subbar);
+  }
 }
 
 function renderToc() {
@@ -71,7 +76,9 @@ function loadCatalog(forceRefresh = false) {
       catalogLoading = false;
       catalogRequest = null;
       renderToc();
-      if (currentRoute && currentState?.status === "signed_in") renderRoute(currentRoute);
+      if (currentRoute?.name === "library" && currentState?.status === "signed_in") {
+        renderRoute(currentRoute);
+      }
     });
   catalogRequest = request;
   renderToc();
@@ -117,6 +124,15 @@ function renderNotConfigured() {
 
 function renderRoute(route) {
   if (!currentState || currentState.status !== "signed_in") return;
+
+  // Khi chuyển mục con trong cùng một bài học: giữ nguyên DOM #subbar & controller để bảo toàn scrollLeft.
+  if (route.name === "unit" && activeUnitController && activeUnitController.unitId === route.params.unitId) {
+    currentRoute = route;
+    closeShellRoute();
+    activeUnitController.updateSection(route.params.sectionIdx);
+    return;
+  }
+
   disposeCurrentView();
   currentRoute = route;
   if (route.hash?.startsWith("#/admin") && !currentState.isAdmin) {
@@ -129,6 +145,7 @@ function renderRoute(route) {
   renderToc();
   clear(view);
   if (route.name === "library") {
+    clearLessonContext("library");
     view.append(renderLibrary(route, currentState, {
       catalog: catalogData || [],
       loading: catalogLoading || (catalogData === null && !catalogError),
@@ -143,11 +160,13 @@ function renderRoute(route) {
         if (currentRoute?.name === "unit") renderToc();
       }
     });
-    unitViewCleanup = unitView.cleanup;
+    activeUnitController = unitView;
     view.append(unitView.element);
-  } else if (route.name === "admin" || route.name === "admin-import") {
+  } else if (route.name === "admin" || route.name === "admin-import" || route.name === "admin-ai") {
+    clearLessonContext("admin");
     view.append(renderAdmin(route, currentState, { refreshCatalog }));
   } else {
+    clearLessonContext("notfound");
     view.append(renderNotFound());
   }
   view.focus();
@@ -158,12 +177,15 @@ function renderAuth(state) {
   currentState = state;
   if (state.status === "loading") {
     disposeCurrentView();
+    clearLessonContext("loading");
     renderLoading();
   } else if (state.status === "not_configured") {
     disposeCurrentView();
+    clearLessonContext("not_configured");
     renderNotConfigured();
   } else if (state.status === "signed_out" || state.status === "error") {
     disposeCurrentView();
+    clearLessonContext("signed_out");
     hideShell();
     clear(view);
     view.append(renderLogin(state));

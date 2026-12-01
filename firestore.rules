@@ -8,19 +8,36 @@ service cloud.firestore {
       exists(/databases/$(db)/documents/admins/$(request.auth.uid)); }
 
     match /admins/{uid} {
-      allow read: if signedIn() && request.auth.uid == uid;
+      allow read: if signedIn() && (request.auth.uid == uid || isAdmin());
       allow write: if false;
     }
     match /users/{uid} {
       allow read: if signedIn() && (request.auth.uid == uid || isAdmin());
       allow create: if signedIn() && request.auth.uid == uid
-                    && request.resource.data.role == "student";
-      allow update: if signedIn() && request.auth.uid == uid
-                    && request.resource.data.role == resource.data.role;
+                    && request.resource.data.role == "student"
+                    && (!('aiEnabled' in request.resource.data) || request.resource.data.aiEnabled == false);
+      allow update: if (
+                      signedIn() && request.auth.uid == uid
+                      && request.resource.data.role == resource.data.role
+                      && request.resource.data.get('aiEnabled', false) == resource.data.get('aiEnabled', false)
+                      && request.resource.data.diff(resource.data).affectedKeys()
+                           .hasOnly(['displayName', 'photoURL', 'lastLoginAt', 'email'])
+                    ) || (
+                      isAdmin()
+                      && request.resource.data.role == resource.data.role
+                      && request.resource.data.diff(resource.data).affectedKeys()
+                           .hasOnly(['aiEnabled', 'aiUpdatedAt', 'aiNote'])
+                      && (!('aiEnabled' in request.resource.data) || request.resource.data.aiEnabled is bool)
+                      && (!('aiNote' in request.resource.data) || request.resource.data.aiNote is string)
+                    );
       allow delete: if false;
       match /progress/{unitId} {
         allow read, write: if signedIn() && request.auth.uid == uid;
       }
+    }
+    match /app_config/{docId} {
+      allow read: if signedIn();
+      allow write: if isAdmin();
     }
     match /catalog/{subjectId} {
       allow read: if signedIn();

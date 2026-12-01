@@ -24,6 +24,9 @@ function parseHash(hash) {
   if (value === "#/admin") {
     return { name: "admin", hash: value, params: {} };
   }
+  if (value === "#/admin/ai") {
+    return { name: "admin-ai", hash: value, params: {} };
+  }
   const adminImport = value.match(/^#\/admin\/import(?:\/([^/]+))?$/);
   if (adminImport) {
     return {

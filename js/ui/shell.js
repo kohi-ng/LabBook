@@ -1,8 +1,8 @@
 import { h, clear, toast } from "./dom.js";
-import { navigate } from "../core/router.js";
 import { get, set } from "../core/storage.js";
 import { signOutUser } from "../core/auth.js";
 import { closeSearchModal, initSearchModal } from "./search-modal.js";
+import { closeAIPanel, initAIAssistant, updateAIAssistantAuth } from "../ai/ui.js";
 
 let state = null;
 let popover = null;
@@ -46,10 +46,67 @@ function openDrawer() {
   document.getElementById("menu-button")?.setAttribute("aria-expanded", "true");
 }
 
+export function isSidebarCollapsed() {
+  return document.body.classList.contains("sidebar-collapsed");
+}
+
+export function setSidebarCollapsed(collapsed) {
+  const next = Boolean(collapsed);
+  document.body.classList.toggle("sidebar-collapsed", next);
+  set("shell_sidebar_collapsed", next);
+  window.dispatchEvent(new CustomEvent("labbook:sidebar-change", { detail: { collapsed: next } }));
+}
+
 export function closeShellRoute() {
   closePopover();
   closeDrawer();
   document.getElementById("view")?.focus();
+}
+
+function toggleAvatarPopover(event) {
+  event.stopPropagation();
+  if (!state) return;
+  const avatar = document.getElementById("avatar-button");
+  if (popover) {
+    closePopover();
+    return;
+  }
+  const person = h("div", { class: "avatar-person" },
+    h("strong", { text: state.user?.displayName || "Người dùng" }),
+    h("span", { text: state.user?.email || "" }),
+    h("span", { class: "role-badge", text: state.role || "student" })
+  );
+  const uid = h("div", { class: "uid-row" },
+    h("code", { text: state.user?.uid || "" }),
+    h("button", {
+      class: "secondary-button",
+      type: "button",
+      text: "Sao chép",
+      onClick: () => copyText(state.user?.uid || "")
+    })
+  );
+  const children = [person, uid];
+  if (state.isAdmin) {
+    children.push(h("a", {
+      class: "menu-link",
+      href: "#/admin",
+      text: "Quản trị"
+    }));
+  }
+  children.push(h("button", {
+    class: "menu-button",
+    type: "button",
+    text: "Đăng xuất",
+    onClick: () => signOutUser()
+  }));
+  popover = h("div", {
+    class: "avatar-popover",
+    role: "menu",
+    "aria-label": "Tài khoản"
+  }, ...children);
+  document.body.append(popover);
+  avatar?.setAttribute("aria-expanded", "true");
+  popover.querySelector("button, a")?.focus();
 }
 
 export function initShell(authState) {
@@ -67,9 +124,7 @@ export function initShell(authState) {
   const menu = document.getElementById("menu-button");
   menu.addEventListener("click", () => {
     if (window.matchMedia("(min-width: 1024px)").matches) {
-      const next = !document.body.classList.contains("sidebar-collapsed");
-      document.body.classList.toggle("sidebar-collapsed", next);
-      set("shell_sidebar_collapsed", next);
+      setSidebarCollapsed(!isSidebarCollapsed());
     } else if (document.body.classList.contains("drawer-open")) {
       closeDrawer();
     } else {
@@ -77,6 +132,7 @@ export function initShell(authState) {
     }
   });
 
+  document.getElementById("avatar-button")?.addEventListener("click", toggleAvatarPopover);
   document.getElementById("backdrop").addEventListener("click", closeDrawer);
   toc.addEventListener("click", event => {
     if (event.target instanceof Element && event.target.closest("a")) closeDrawer();
@@ -95,16 +151,19 @@ export function initShell(authState) {
   });
 
   initSearchModal({ button: document.getElementById("search-button") });
+  initAIAssistant(authState);
   updateShell(authState);
 }
 
 export function hideShell() {
   closeSearchModal();
+  closeAIPanel();
+  updateAIAssistantAuth(null);
   document.querySelector(".topbar").hidden = true;
   document.getElementById("subbar").hidden = true;
   document.getElementById("toc").hidden = true;
   document.getElementById("backdrop").hidden = true;
-  document.body.classList.remove("drawer-open", "sidebar-collapsed");
+  document.body.classList.remove("drawer-open", "sidebar-collapsed", "ai-panel-open");
   closePopover();
 }
 
@@ -112,6 +171,7 @@ export function updateShell(authState) {
   state = authState;
   const avatar = document.getElementById("avatar-button");
   clear(avatar);
+  const initial = (state.user?.displayName || state.user?.email || "L").charAt(0).toUpperCase();
   const photoURL = state.user?.photoURL;
   if (photoURL) {
     const img = h("img", {
@@ -121,55 +181,11 @@ export function updateShell(authState) {
     });
     img.addEventListener("error", () => {
       clear(avatar);
-      avatar.textContent = (state.user?.displayName || state.user?.email || "L").charAt(0).toUpper();
+      avatar.textContent = initial;
     });
     avatar.append(img);
   } else {
-    avatar.textContent = (state.user?.displayName || state.user?.email || "L").charAt(0).toUpper();
+    avatar.textContent = initial;
   }
-
-  avatar.onclick = null;
-  avatar.addEventListener("click", event => {
-    event.stopPropagation();
-    if (popover) {
-      closePopover();
-      return;
-    }
-    const person = h("div", { class: "avatar-person" },
-      h("strong", { text: state.user?.displayName || "Người dùng" }),
-      h("span", { text: state.user?.email || "" }),
-      h("span", { class: "role-badge", text: state.role || "student" })
-    );
-    const uid = h("div", { class: "uid-row" },
-      h("code", { text: state.user?.uid || "" }),
-      h("button", {
-        class: "secondary-button",
-        type: "button",
-        text: "Sao chép",
-        onClick: () => copyText(state.user?.uid || "")
-      })
-    );
-    const children = [person, uid];
-    if (state.isAdmin) {
-      children.push(h("a", {
-        class: "menu-link",
-        href: "#/admin",
-        text: "Quản trị"
-      }));
-    }
-    children.push(h("button", {
-      class: "menu-button",
-      type: "button",
-      text: "Đăng xuất",
-      onClick: () => signOutUser()
-    }));
-    popover = h("div", {
-      class: "avatar-popover",
-      role: "menu",
-      "aria-label": "Tài khoản"
-    }, ...children);
-    document.body.append(popover);
-    avatar.setAttribute("aria-expanded", "true");
-    popover.querySelector("button, a")?.focus();
-  });
+  updateAIAssistantAuth(authState);
 }

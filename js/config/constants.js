@@ -9,7 +9,8 @@ export const COLLECTIONS = {
   admins: COLLECTION_PREFIX + "admins",
   users: COLLECTION_PREFIX + "users",
   catalog: COLLECTION_PREFIX + "catalog",
-  units: COLLECTION_PREFIX + "units"
+  units: COLLECTION_PREFIX + "units",
+  appConfig: COLLECTION_PREFIX + "app_config"
 };
 export const SCHEMA_VERSION = 1;
 export const MAX_UNIT_BYTES = 900000;

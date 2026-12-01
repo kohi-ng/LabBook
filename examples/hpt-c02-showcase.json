@@ -1,0 +1,204 @@
+{
+  "schemaVersion": 1,
+  "id": "hpt-c02-showcase",
+  "status": "published",
+  "mode": "lecture",
+  "subject": {
+    "id": "hoa-phan-tich",
+    "title": "Hóa phân tích",
+    "order": 2
+  },
+  "chapter": {
+    "id": "can-bang-axit-baz",
+    "title": "Cân bằng axit–bazơ",
+    "order": 2
+  },
+  "code": "2.2",
+  "title": "Đường cong chuẩn độ axit yếu — Hệ đệm & Chọn chỉ thị",
+  "summary": "Phân tích định lượng 4 vùng pH đặc trưng, công thức Henderson–Hasselbalch, quy trình chuẩn độ thực hành và bài tập vận dụng.",
+  "tags": ["axit-bazơ", "hệ đệm", "chuẩn độ", "showcase"],
+  "order": 2,
+  "sections": [
+    {
+      "id": "tong-quan-he-dem",
+      "label": "1 · Bản chất",
+      "title": "Bản chất đường cong chuẩn độ axit yếu",
+      "blocks": [
+        {
+          "type": "text",
+          "body": "Khi chuẩn độ dung dịch axit yếu đơn chức $\\ce{HA}$ ($C_a, V_a$) bằng dung dịch bazơ mạnh $\\ce{NaOH}$ ($C_b$), pH dung dịch **không tăng đều** mà đi qua một **vùng đệm** trước khi tạo bước nhảy pH rõ rệt tại điểm tương đương."
+        },
+        {
+          "type": "key_points",
+          "title": "4 đặc điểm cốt lõi cần nhớ",
+          "items": [
+            {
+              "badge": "01",
+              "heading": "Điểm khởi đầu (V = 0)",
+              "text": "pH được quyết định bởi cân bằng phân li của axit yếu $\\ce{HA}$, cao hơn so với axit mạnh cùng nồng độ."
+            },
+            {
+              "badge": "02",
+              "heading": "Vùng đệm (0 < F < 1)",
+              "text": "Dung dịch chứa đồng thời $\\ce{HA}$ và bazơ liên hợp $\\ce{A^-}$, pH thay đổi rất chậm quanh giá trị $\\text{p}K_a$."
+            },
+            {
+              "badge": "03",
+              "heading": "Điểm bán tương đương (F = 0,5)",
+              "text": "Khi $[\text{HA}] = [\text{A}^-]$ thì $\\text{pH} \\approx \\text{p}K_a$; đây là điểm có dung lượng đệm cực đại."
+            },
+            {
+              "badge": "04",
+              "heading": "Điểm tương đương (F = 1)",
+              "text": "Dung dịch chỉ còn muối $\\ce{NaA}$; anion $\\ce{A^-}$ thủy phân tạo $\\ce{OH^-}$ nên luôn có $\\text{pH}_{\\text{TĐ}} > 7$."
+            }
+          ]
+        },
+        {
+          "type": "callout",
+          "tone": "info",
+          "title": "Điều kiện để chuẩn độ trực tiếp chính xác",
+          "body": "Phép chuẩn độ axit yếu bằng bazơ mạnh chỉ cho bước nhảy pH đủ rõ (sai số $\\le 0{,}1\\%$) khi thỏa mãn điều kiện $C_a \\cdot K_a \\ge 10^{-8}$."
+        }
+      ]
+    },
+    {
+      "id": "cong-thuc-4-vung",
+      "label": "2 · Công thức",
+      "title": "Hệ phương trình tính pH theo 4 vùng",
+      "blocks": [
+        {
+          "type": "formula",
+          "latex": "\\text{pH} = \\text{p}K_a + \\log\\frac{[\\ce{A^-}]}{[\\ce{HA}]} = \\text{p}K_a + \\log\\frac{F}{1 - F}",
+          "caption": "Phương trình Henderson–Hasselbalch trong vùng đệm (0,05 < F < 0,95)"
+        },
+        {
+          "type": "tabs_group",
+          "title": "So sánh nhanh 3 khía cạnh quan trọng",
+          "tabs": [
+            {
+              "label": "Bản chất hóa học",
+              "body": "Tại mỗi thể tích $V_b$ thêm vào, phản ứng trung hòa $\\ce{HA + OH^- -> A^- + H2O}$ xảy ra hoàn toàn với hằng số cân bằng $K = K_a / K_w \\gg 1$. Thành phần giới hạn sau phản ứng quyết định phương trình tính pH.",
+              "note": "Luôn tính lại nồng độ sau khi pha loãng theo tổng thể tích $V_{\\text{tổng}} = V_a + V_b$."
+            },
+            {
+              "label": "Ví dụ minh họa",
+              "body": "Chuẩn độ $25{,}00\\text{ mL}$ $\\ce{CH3COOH}$ $0{,}100\\text{ M}$ ($\\text{p}K_a = 4{,}76$) bằng $\\ce{NaOH}$ $0{,}100\\text{ M}$:\n- Khi $V_b = 12{,}50\\text{ mL}$ ($F = 0{,}5$): $\\text{pH} = 4{,}76$.\n- Khi $V_b = 25{,}00\\text{ mL}$ ($F = 1{,}0$): $C_{\\ce{A^-}} = 0{,}050\\text{ M} \\Rightarrow \\text{pH} \\approx 8{,}72$."
+            },
+            {
+              "label": "Bẫy hay gặp",
+              "body": "- **Quên chia đôi nồng độ** tại điểm tương đương khi $C_a = C_b$.\n- **Dùng công thức gần đúng** ở vùng đệm quá sát $F = 0$ hoặc $F = 1$ làm sai lệch pH.\n- **Chọn sai chỉ thị:** dùng Metyl da cam (pT ≈ 4,0) cho chuẩn độ $\\ce{CH3COOH}$ sẽ gây sai số âm rất lớn."
+            }
+          ]
+        },
+        {
+          "type": "text",
+          "body": "| Chỉ thị | Khoảng đổi màu (pH) | Phù hợp với $\\ce{CH3COOH} + \\ce{NaOH}$? |\n| --- | --- | --- |\n| Metyl da cam | 3,1 – 4,4 | Không (quá thấp) |\n| Bromothymol xanh | 6,0 – 7,6 | Kém chính xác |\n| Phenolphtalein | 8,2 – 10,0 | **Rất phù hợp** |"
+        }
+      ]
+    },
+    {
+      "id": "quy-trinh-chuan-do",
+      "label": "3 · Thao tác",
+      "title": "Quy trình chuẩn độ chuẩn phòng thí nghiệm",
+      "blocks": [
+        {
+          "type": "callout",
+          "tone": "warn",
+          "title": "Lưu ý an toàn & sai số hệ thống",
+          "body": "Dung dịch $\\ce{NaOH}$ dễ hấp thụ $\\ce{CO2}$ từ không khí tạo $\\ce{Na2CO3}$, làm mờ bước nhảy pH. Đậy kín bình chứa và chuẩn hóa lại $\\ce{NaOH}$ trước buổi thí nghiệm."
+        },
+        {
+          "type": "steps",
+          "title": "Các bước tiến hành chuẩn độ 25,00 mL CH₃COOH",
+          "items": [
+            {
+              "label": "01",
+              "text": "Tráng buret 2–3 lần bằng dung dịch $\\ce{NaOH}$ chuẩn, đuổi sạch bọt khí ở đầu khóa và chỉnh vạch $0{,}00\\text{ mL}$."
+            },
+            {
+              "label": "02",
+              "text": "Dùng pipet bầu hút chính xác $25{,}00\\text{ mL}$ mẫu $\\ce{CH3COOH}$ vào bình nón $250\\text{ mL}$, thêm 2–3 giọt **phenolphtalein**."
+            },
+            {
+              "label": "03",
+              "text": "Mở khóa buret nhỏ từ từ $\\ce{NaOH}$, đồng thời lắc tròn bình nón liên tục để trộn đều dung dịch.",
+              "note": "Đặt tờ giấy trắng dưới đáy bình nón để quan sát sắc hồng nhạt dễ hơn."
+            },
+            {
+              "label": "04",
+              "text": "Gần điểm tương đương (vệt hồng tan chậm), nhỏ từng giọt và tráng thành bình bằng nước cất cho tới khi xuất hiện **màu hồng rất nhạt bền trong 30 giây**."
+            },
+            {
+              "label": "05",
+              "text": "Đọc thể tích ngang tầm mắt (đáy mặt khum) và lặp lại ít nhất 3 lần đạt độ lệch $\\le 0{,}05\\text{ mL}$."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "bai-tap-tu-luan",
+      "label": "4 · Tự luận",
+      "title": "Bài tập vận dụng mở từng tầng",
+      "blocks": [
+        {
+          "type": "qa_reveal",
+          "label": "Bài tập 1 · Tính pH điểm tương đương",
+          "question": "Chuẩn độ $20{,}00\\text{ mL}$ dung dịch axit fomic $\\ce{HCOOH}$ $0{,}100\\text{ M}$ ($K_a = 1{,}8 \\times 10^{-4}$) bằng $\\ce{NaOH}$ $0{,}100\\text{ M}$. Tính pH dung dịch tại điểm tương đương và chọn chỉ thị thích hợp.",
+          "hint": "Tại điểm tương đương, $V_b = 20{,}00\\text{ mL}$ nên $V_{\\text{tổng}} = 40{,}00\\text{ mL}$. Hãy tính nồng độ $\\ce{HCOO^-}$ sau pha loãng và dùng $K_b = K_w / K_a$.",
+          "shortAnswer": "$\\text{pH}_{\\text{TĐ}} \\approx 8{,}22$. Nên chọn chỉ thị **phenolphtalein** (khoảng đổi màu 8,2 – 10,0).",
+          "detail": "1. Tại điểm tương đương: $C_{\\ce{HCOO^-}} = \\frac{0{,}100 \\times 20{,}00}{20{,}00 + 20{,}00} = 0{,}050\\text{ M}$.\n2. Hằng số bazơ của $\\ce{HCOO^-}$: $K_b = \\frac{10^{-14}}{1{,}8 \\times 10^{-4}} \\approx 5{,}56 \\times 10^{-11}$.\n3. Do $K_b \\ll C$, ta có $[\\ce{OH^-}] = \\sqrt{K_b \\cdot C} = \\sqrt{5{,}56 \\times 10^{-11} \\times 0{,}050} \\approx 1{,}67 \\times 10^{-6}\\text{ M}$.\n4. Suy ra $\\text{pOH} \\approx 5{,}78 \\Rightarrow \\text{pH} = 14 - 5{,}78 = 8{,}22$."
+        },
+        {
+          "type": "qa_reveal",
+          "label": "Bài tập 2 · Tư duy chọn chỉ thị",
+          "question": "Vì sao khi pha loãng dung dịch axit yếu đi 10 lần thì bước nhảy pH trên đường cong chuẩn độ lại bị **thu hẹp đáng kể**?",
+          "hint": "So sánh pH ngay trước điểm tương đương ($F = 0{,}999$) và ngay sau điểm tương đương ($F = 1{,}001$).",
+          "shortAnswer": "pH trước điểm tương đương (vùng đệm) hầu như không đổi theo nồng độ, nhưng pH sau điểm tương đương (dư $\\ce{OH^-}$) giảm đi 1 đơn vị khi pha loãng 10 lần, làm thu hẹp biên trên của bước nhảy.",
+          "detail": "- Ở $F = 0{,}999$: $\\text{pH} \\approx \\text{p}K_a + \\log(999) \\approx \\text{p}K_a + 3$ (không phụ thuộc $C_a$).\n- Ở $F = 1{,}001$: $[\\ce{OH^-}]$ dư tỉ lệ thuận với nồng độ ban đầu $C_a$, nên giảm $C_a$ 10 lần khiến pH biên trên giảm đi đúng 1 đơn vị."
+        }
+      ]
+    },
+    {
+      "id": "trac-nghiem-tong-ket",
+      "label": "5 · Trắc nghiệm",
+      "title": "Kiểm tra nhanh & Tổng kết",
+      "blocks": [
+        {
+          "type": "quiz",
+          "question": "Khi chuẩn độ $25{,}00\\text{ mL}$ $\\ce{CH3COOH}$ $0{,}10\\text{ M}$ ($\\text{p}K_a = 4{,}76$) bằng $\\ce{NaOH}$ $0{,}10\\text{ M}$, dung dịch có **dung lượng đệm lớn nhất** tại thể tích $\\ce{NaOH}$ nào?",
+          "options": [
+            "$0{,}00\\text{ mL}$",
+            "$12{,}50\\text{ mL}$",
+            "$25{,}00\\text{ mL}$",
+            "$37{,}50\\text{ mL}$"
+          ],
+          "answerIndex": 1,
+          "explanation": "Tại $V_{\\ce{NaOH}} = 12{,}50\\text{ mL}$ (điểm bán tương đương $F = 0{,}5$), $[\\ce{CH3COOH}] = [\\ce{CH3COO^-}]$ nên $\\text{pH} = \\text{p}K_a = 4{,}76$ và dung lượng đệm đạt cực đại."
+        },
+        {
+          "type": "quiz",
+          "question": "Nếu dùng chỉ thị **metyl đỏ** (khoảng đổi màu $4{,}4 - 6{,}2$) để chuẩn độ $\\ce{CH3COOH}$ bằng $\\ce{NaOH}$, sai số chuẩn độ sẽ mang dấu gì?",
+          "options": [
+            "Sai số âm (kết thúc sớm hơn điểm tương đương)",
+            "Sai số dương (kết thúc muộn hơn điểm tương đương)",
+            "Không có sai số vì vẫn nằm gần vùng trung tính",
+            "Không thể xác định dấu sai số"
+          ],
+          "answerIndex": 0,
+          "explanation": "Điểm tương đương của $\\ce{CH3COOH} + \\ce{NaOH}$ có $\\text{pH} \\approx 8{,}7$. Metyl đỏ đổi màu ngay từ $\\text{pH} \\approx 6{,}2$ (khi axit chưa được trung hòa hết) nên thể tích $\\ce{NaOH}$ đo được nhỏ hơn thực tế → sai số âm."
+        },
+        {
+          "type": "callout",
+          "tone": "note",
+          "title": "Gợi ý tự luyện với Trợ lý AI",
+          "body": "Hãy thử bôi đen công thức Henderson–Hasselbalch ở Mục 2 hoặc bấm nút **Hỏi AI về câu này** ở các thẻ bài tập để thực hành thêm với số liệu mới."
+        }
+      ]
+    }
+  ],
+  "ext": {
+    "source": "showcase-v1.5"
+  }
+}

@@ -63,6 +63,12 @@ export function renderCatalogToc({
       "aria-current": activeRoute === "admin-import" ? "page" : undefined,
       text: "Nhập JSON"
     }));
+    nav.append(h("a", {
+      class: "toc-admin-link",
+      href: "#/admin/ai",
+      "aria-current": activeRoute === "admin-ai" ? "page" : undefined,
+      text: "Phân quyền AI"
+    }));
   }
 
   return nav;

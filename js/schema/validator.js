@@ -2,7 +2,17 @@ import { MAX_UNIT_BYTES, SCHEMA_VERSION } from "../config/constants.js";
 
 const KNOWN_MODES = new Set(["lecture", "practice", "assignment", "sop"]);
 const RESERVED_MODES = new Set(["cyberbook", "test", "highend_test", "ebook_outsource"]);
-const KNOWN_BLOCKS = new Set(["text", "callout", "formula", "steps", "quiz", "image"]);
+const KNOWN_BLOCKS = new Set([
+  "text",
+  "callout",
+  "formula",
+  "steps",
+  "quiz",
+  "image",
+  "qa_reveal",
+  "tabs_group",
+  "key_points"
+]);
 const SAFE_SLUG = /^[a-z0-9-]+$/;
 
 function isRecord(value) {
@@ -169,6 +179,61 @@ function validateBlock(block, path, errors, warnings) {
       validateImageSource(block.src, `${path}.src`, errors);
       if (typeof block.alt !== "string") errors.push({ path: `${path}.alt`, message: "Mô tả ảnh phải là chuỗi." });
       validateOptionalString(block, "caption", `${path}.caption`, errors);
+      break;
+    case "qa_reveal":
+      validateOptionalString(block, "label", `${path}.label`, errors);
+      if (!isNonEmptyString(block.question)) {
+        errors.push({ path: `${path}.question`, message: "Câu hỏi không được để trống." });
+      }
+      validateOptionalString(block, "hint", `${path}.hint`, errors);
+      if (!isNonEmptyString(block.shortAnswer)) {
+        errors.push({ path: `${path}.shortAnswer`, message: "Trả lời ngắn không được để trống." });
+      }
+      validateOptionalString(block, "detail", `${path}.detail`, errors);
+      break;
+    case "tabs_group":
+      validateOptionalString(block, "title", `${path}.title`, errors);
+      if (!Array.isArray(block.tabs) || block.tabs.length < 2) {
+        errors.push({ path: `${path}.tabs`, message: "Nhóm tab phải có ít nhất hai tab." });
+        break;
+      }
+      block.tabs.forEach((tab, index) => {
+        const tabPath = `${path}.tabs[${index}]`;
+        if (!isRecord(tab)) {
+          errors.push({ path: tabPath, message: "Mỗi tab phải là một object." });
+          return;
+        }
+        checkAdditionalProperties(tab, ["label", "body", "note"], tabPath, errors);
+        if (!isNonEmptyString(tab.label)) {
+          errors.push({ path: `${tabPath}.label`, message: "Nhãn tab không được để trống." });
+        }
+        if (typeof tab.body !== "string") {
+          errors.push({ path: `${tabPath}.body`, message: "Nội dung tab phải là chuỗi." });
+        }
+        validateOptionalString(tab, "note", `${tabPath}.note`, errors);
+      });
+      break;
+    case "key_points":
+      validateOptionalString(block, "title", `${path}.title`, errors);
+      if (!Array.isArray(block.items) || block.items.length === 0) {
+        errors.push({ path: `${path}.items`, message: "Danh sách ý chính phải có ít nhất một mục." });
+        break;
+      }
+      block.items.forEach((item, index) => {
+        const itemPath = `${path}.items[${index}]`;
+        if (!isRecord(item)) {
+          errors.push({ path: itemPath, message: "Mỗi ý chính phải là một object." });
+          return;
+        }
+        checkAdditionalProperties(item, ["badge", "heading", "text"], itemPath, errors);
+        validateOptionalString(item, "badge", `${itemPath}.badge`, errors);
+        if (!isNonEmptyString(item.heading)) {
+          errors.push({ path: `${itemPath}.heading`, message: "Tiêu đề ý chính không được để trống." });
+        }
+        if (typeof item.text !== "string") {
+          errors.push({ path: `${itemPath}.text`, message: "Nội dung ý chính phải là chuỗi." });
+        }
+      });
       break;
   }
 }

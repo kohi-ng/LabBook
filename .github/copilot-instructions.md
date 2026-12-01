@@ -14,20 +14,23 @@ Chỉ đọc mã cũ khi cần bằng `git show labmana-base:<đường-dẫn>` 
 ## Kỹ thuật
 - Vanilla HTML/CSS/JS, ES Modules, KHÔNG build step, KHÔNG framework, chạy thẳng trên GitHub Pages.
 - App chạy ở đường dẫn con `/LabBook/`: dùng **đường dẫn tương đối** (`css/...`, `js/...`), KHÔNG bắt đầu bằng `/`.
-- Firebase Web SDK modular, ghim phiên bản 10.12.2 từ `https://www.gstatic.com/firebasejs/10.12.2/...`.
+- Firebase Web SDK modular cho lõi Auth/Firestore ghim phiên bản `10.12.2` từ `https://www.gstatic.com/firebasejs/10.12.2/...`; riêng module Trợ lý AI (`js/ai/`) lazy-import Firebase AI Logic Web SDK ghim phiên bản cụ thể tại `js/ai/config.js`.
 - Thư viện CDN khác phải ghim phiên bản cụ thể, không dùng `latest`.
 - Chuỗi hiển thị cho người dùng bằng tiếng Việt. Tên biến, hàm, file bằng tiếng Anh.
-- Không dùng `innerHTML` với dữ liệu động. Dùng `textContent` hoặc helper `h()` trong `js/ui/dom.js`.
+- Không dùng `innerHTML` với dữ liệu động (kể cả nội dung AI trả về — render qua `js/render/rich-text.js`). Dùng `textContent` hoặc helper `h()` / `svgIcon()` trong `js/ui/dom.js`.
 - Không dùng inline event handler (`onclick="..."`).
 - Mọi thao tác Firebase phải có `try/catch` và thông báo lỗi dễ hiểu.
 
 ## UI/UX
 - Nền sáng, sạch, tương phản rõ, font Inter, KHÔNG có yếu tố trang trí gây xao nhãng.
 - **KHÔNG có bottom navigation** và không có phần tử cố định ở đáy màn hình.
-- Mobile: chỉ mục ở đầu màn hình, mỗi lần hiển thị đúng một mục con, không cuộn dài.
-- PC (≥1024px): cây mục lục bên trái, nội dung ở giữa, bố cục thoáng.
+- Mobile: chỉ mục ở đầu màn hình, mỗi lần hiển thị đúng một mục con, không cuộn dài; thanh tab trượt ngang `#subbar` phải giữ nguyên vị trí cuộn khi chọn mục.
+- PC (≥1024px): cây mục lục bên trái, nội dung ở giữa, bố cục thoáng; Panel AI trượt cạnh phải có thể đóng mở linh hoạt.
 - Tap target tối thiểu 44px, có `:focus-visible`, tôn trọng `prefers-reduced-motion`, xử lý `safe-area-inset-*`.
 
-## Phạm vi Giai đoạn 1
-Chỉ làm: Auth + RBAC, Library Home, JSON Importer/Validator, Basic Renderer v1.
-KHÔNG làm: cyberbook, test/highend_test, ebook_outsource, AI, Agentic Mode, tiến độ học tập.
+## Phạm vi (v1.5 Showcase Edition)
+Bao gồm:
+- Auth + RBAC đúng 2 vai trò (`admin` và `student`), kèm phân quyền sử dụng Trợ lý AI cho từng `student` và cấu hình AI toàn cục (`app_config/ai`).
+- Library Home, JSON Importer/Validator (`schemaVersion: 1`), Showcase Renderer v1.5 (bao gồm các block cơ bản và 3 block trình diễn: `qa_reveal`, `tabs_group`, `key_points`).
+- Trợ lý AI theo ngữ cảnh bài học (`js/ai/`) theo kiến trúc Firebase AI Logic / Vertex AI (lazy-load, streaming, đính kèm ảnh, hỏi đoạn bôi đen).
+Chưa làm ở v1.5: cyberbook, test/highend_test, ebook_outsource, Agentic Mode, tiến độ học tập đồng bộ đám mây.

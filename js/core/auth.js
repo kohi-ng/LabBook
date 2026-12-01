@@ -22,6 +22,7 @@ let state = {
   status: "loading",
   user: null,
   isAdmin: false,
+  aiEnabled: false,
   role: null,
   error: null
 };
@@ -36,6 +37,10 @@ function setState(next) {
 
 export function getState() {
   return state;
+}
+
+export function canUseAI() {
+  return state.status === "signed_in" && (state.isAdmin || state.aiEnabled === true);
 }
 
 export function subscribe(fn) {
@@ -63,18 +68,22 @@ async function ensureUserProfile(user) {
         displayName: user.displayName || "",
         photoURL: user.photoURL || "",
         role: ROLES.STUDENT,
+        aiEnabled: false,
         createdAt: serverTimestamp(),
         lastLoginAt: serverTimestamp()
       });
-    } else {
-      await updateDoc(ref, {
-        displayName: user.displayName || "",
-        photoURL: user.photoURL || "",
-        lastLoginAt: serverTimestamp()
-      });
+      return { aiEnabled: false };
     }
+    const existingData = snapshot.data() || {};
+    await updateDoc(ref, {
+      displayName: user.displayName || "",
+      photoURL: user.photoURL || "",
+      lastLoginAt: serverTimestamp()
+    });
+    return { aiEnabled: existingData.aiEnabled === true };
   } catch (error) {
     console.warn("Không cập nhật được hồ sơ người dùng.", error);
+    return { aiEnabled: false };
   }
 }
 
@@ -130,6 +139,7 @@ export async function signOutUser() {
       status: "signed_out",
       user: null,
       isAdmin: false,
+      aiEnabled: false,
       role: null,
       error: null
     });
@@ -148,6 +158,7 @@ export async function signOutUser() {
     status: "signed_out",
     user: null,
     isAdmin: false,
+    aiEnabled: false,
     role: null,
     error: null
   });
@@ -158,12 +169,13 @@ export async function initAuth() {
   initialized = true;
   if (!isConfigured || !auth || !db) {
     if (!isConfigured) {
-      setState({ status: "not_configured", user: null, isAdmin: false, role: null, error: null });
+      setState({ status: "not_configured", user: null, isAdmin: false, aiEnabled: false, role: null, error: null });
     } else {
       setState({
         status: "error",
         user: null,
         isAdmin: false,
+        aiEnabled: false,
         role: null,
         error: initializationError
           ? `Không thể khởi tạo Firebase (${initializationError.code || initializationError.message}).`
@@ -192,17 +204,21 @@ export async function initAuth() {
         status: "signed_out",
         user: null,
         isAdmin: false,
+        aiEnabled: false,
         role: null,
         error: null
       });
       return;
     }
-    await ensureUserProfile(user);
-    const isAdmin = await checkAdmin(user.uid);
+    const [profile, isAdmin] = await Promise.all([
+      ensureUserProfile(user),
+      checkAdmin(user.uid)
+    ]);
     setState({
       status: "signed_in",
       user: publicUser(user),
       isAdmin,
+      aiEnabled: isAdmin ? true : Boolean(profile?.aiEnabled),
       role: isAdmin ? ROLES.ADMIN : ROLES.STUDENT,
       error: null
     });
@@ -211,6 +227,7 @@ export async function initAuth() {
       status: "error",
       user: null,
       isAdmin: false,
+      aiEnabled: false,
       role: null,
       error: authErrorMessage(error) || "Không thể theo dõi trạng thái đăng nhập."
     });

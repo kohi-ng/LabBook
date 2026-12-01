@@ -15,6 +15,7 @@ const MODE_LABELS = {
 };
 
 const SAMPLE_FILES = {
+  "hpt-c02-showcase": "examples/hpt-c02-showcase.json",
   "hpt-c02-u01": "examples/hpt-c02-u01.json",
   "hvc-c01-u01": "examples/hvc-c01-u01.json"
 };
@@ -24,7 +25,10 @@ const BLOCK_LABELS = {
   formula: "Công thức",
   steps: "Các bước",
   quiz: "Câu hỏi",
-  image: "Hình ảnh"
+  image: "Hình ảnh",
+  qa_reveal: "Tự luận mở tầng",
+  tabs_group: "Nhóm tab con",
+  key_points: "Ý chính cốt lõi"
 };
 
 function stripFirestoreMetadata(unit) {
@@ -72,6 +76,7 @@ export function renderImporter(unitId, currentUser, { refreshCatalog = async () 
     onChange: event => { void loadSample(event.target.value); }
   },
   h("option", { value: "", text: "Nạp bài mẫu..." }),
+  h("option", { value: "hpt-c02-showcase", text: "Showcase Hóa phân tích (5 mục)" }),
   h("option", { value: "hpt-c02-u01", text: "Chuẩn độ axit yếu" }),
   h("option", { value: "hvc-c01-u01", text: "Pha dung dịch chuẩn" }));
   const formatButton = h("button", {

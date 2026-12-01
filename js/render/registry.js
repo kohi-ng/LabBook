@@ -5,6 +5,9 @@ import { renderFormulaBlock } from "./blocks/formula.js";
 import { renderStepsBlock } from "./blocks/steps.js";
 import { renderQuizBlock } from "./blocks/quiz.js";
 import { renderImageBlock } from "./blocks/image.js";
+import { renderQaRevealBlock } from "./blocks/qa-reveal.js";
+import { renderTabsGroupBlock } from "./blocks/tabs-group.js";
+import { renderKeyPointsBlock } from "./blocks/key-points.js";
 import { renderFallbackBlock } from "./blocks/fallback.js";
 
 const renderers = new Map();
@@ -45,3 +48,6 @@ registerBlock("formula", renderFormulaBlock);
 registerBlock("steps", renderStepsBlock);
 registerBlock("quiz", renderQuizBlock);
 registerBlock("image", renderImageBlock);
+registerBlock("qa_reveal", renderQaRevealBlock);
+registerBlock("tabs_group", renderTabsGroupBlock);
+registerBlock("key_points", renderKeyPointsBlock);

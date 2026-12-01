@@ -1,4 +1,4 @@
-import { h } from "../dom.js";
+import { h, svgIcon } from "../dom.js";
 import { normalizeText } from "../search-modal.js";
 
 const MODE_LABELS = {
@@ -12,6 +12,12 @@ const MODE_LABELS = {
   ebook_outsource: "Bài giảng"
 };
 
+function modeTone(mode) {
+  if (mode === "practice" || mode === "assignment" || mode === "test" || mode === "highend_test") return "practice";
+  if (mode === "sop") return "sop";
+  return "lecture";
+}
+
 function getUnits(subject) {
   return (subject.chapters || []).flatMap(chapter =>
     (chapter.units || []).map(unit => ({ unit, subject, chapter })));
@@ -22,23 +28,25 @@ function totalUnitCount(catalog) {
 }
 
 function renderUnitCard({ unit }) {
+  const tone = modeTone(unit.mode);
   const summary = unit.summary
     ? h("span", { class: "unit-summary", text: unit.summary })
     : null;
   return h("a", {
-    class: "unit-card",
+    class: `unit-card unit-card-${tone}`,
     href: `#/u/${encodeURIComponent(unit.id)}/0`
   },
-  h("span", { class: "unit-card-top" },
-    h("span", { class: "unit-code", text: unit.code || "—" }),
-    h("span", { class: "unit-title", text: unit.title || "Chưa có tiêu đề" })),
+  h("span", { class: "unit-card-badges" },
+    h("span", { class: "unit-code-badge", text: unit.code || "—" }),
+    h("span", { class: `unit-mode unit-mode-${tone}`, text: MODE_LABELS[unit.mode] || "Bài học" })),
+  h("span", { class: "unit-title", text: unit.title || "Chưa có tiêu đề" }),
   summary,
-  h("span", { class: "unit-card-meta" },
-    h("span", { class: "unit-mode", text: MODE_LABELS[unit.mode] || "Bài học" }),
+  h("span", { class: "unit-card-footer" },
     h("span", {
       class: "unit-section-count",
       text: `${unit.sectionCount ?? 0} mục`
-    })));
+    }),
+    h("span", { class: "unit-card-arrow", "aria-hidden": "true" }, svgIcon("chevronRight", { size: 15 }))));
 }
 
 function renderEmptyMessage(message, isAdmin = false) {
@@ -195,7 +203,9 @@ export function renderLibrary(route, state, {
       if (!subject) subjectSection.append(h("h2", { text: group.subject.title }));
       for (const chapter of group.chapters) {
         subjectSection.append(h("section", { class: "library-chapter" },
-          h("h3", { text: chapter.title }),
+          h("div", { class: "library-chapter-head" },
+            h("h3", { text: chapter.title }),
+            h("span", { class: "library-chapter-count", text: `${chapter.units.length} bài` })),
           h("div", { class: "unit-grid" }, ...chapter.units.map(unit =>
             renderUnitCard({ unit, subject: group.subject, chapter })))));
       }
