@@ -9,19 +9,24 @@
   --bg: #ffffff;
   --surface: #ffffff;
   --surface-2: #f8f9fa;
+  --surface-3: #f1f3f4;
   --line: #e8eaed;
   --line-strong: #dadce0;
 
   /* Văn bản */
+  --brand-ink: #000000;
   --ink: #202124;
   --ink-soft: #3c4043;
   --muted: #5f6368;
   --muted-2: #80868b;
+  --on-accent: #ffffff;
+  --toast-bg: #323232;
 
   /* Màu nhấn & trạng thái */
   --accent: #1a73e8;
   --accent-ink: #1557b0;
   --accent-soft: #e8f0fe;
+  --accent-mid: #d2e3fc;
 
   --ok: #188038;
   --ok-soft: #e6f4ea;
