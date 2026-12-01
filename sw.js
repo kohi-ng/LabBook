@@ -1,7 +1,10 @@
 // LabMana — Service Worker (offline-first). Pre-cache vỏ ứng dụng + thư viện CDN (KaTeX, Three.js, GSAP, font).
-const VERSION = "labmana-v4-ui-17";
+const VERSION = "labmana-v5-css-split-1";
 const SHELL = [
-  "./", "index.html", "formbaocao.html", "css/style.css",
+  "./", "index.html", "formbaocao.html",
+  "css/tokens.css", "css/base.css", "css/layout.css", "css/components.css",
+  "css/tab-planner.css", "css/tab-sop.css", "css/tab-calc.css", "css/tab-settings.css",
+  "css/ai.css", "css/lab3d.css", "css/intro.css",
   "js/app.js", "js/store.js", "js/utils.js", "js/firebase.js", "js/drive.js", "js/chem-logic.js", "js/plan-logic.js",
   "js/step-editor.js", "js/ai-compose.js", "js/lab-animator.js", "js/intro.js", "js/wake-lock.js",
   "js/tabs/planner.js", "js/tabs/sop.js", "js/tabs/calc.js", "js/tabs/ai.js", "js/tabs/settings.js"
@@ -13,7 +16,7 @@ const CDN = [
   "https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js",
   "https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/mhchem.min.js",
   "https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js",
-  "https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap"
+  "https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500&display=swap"
 ];
 const CACHEABLE_HOSTS = new Set(["cdn.jsdelivr.net", "cdnjs.cloudflare.com", "fonts.googleapis.com", "fonts.gstatic.com"]);
 

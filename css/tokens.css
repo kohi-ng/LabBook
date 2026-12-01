@@ -1,0 +1,79 @@
+/* =========================================================================
+   LabMana — Design Tokens (:root)
+   Nền trắng, đường kẻ mảnh, một màu nhấn xanh, mobile-first.
+   ========================================================================= */
+:root {
+  color-scheme: light;
+
+  /* Bề mặt & đường kẻ */
+  --bg: #ffffff;
+  --surface: #ffffff;
+  --surface-2: #f8f9fa;
+  --line: #e8eaed;
+  --line-strong: #dadce0;
+
+  /* Văn bản */
+  --ink: #202124;
+  --ink-soft: #3c4043;
+  --muted: #5f6368;
+  --muted-2: #80868b;
+
+  /* Màu nhấn & trạng thái */
+  --accent: #1a73e8;
+  --accent-ink: #1557b0;
+  --accent-soft: #e8f0fe;
+
+  --ok: #188038;
+  --ok-soft: #e6f4ea;
+  --warn: #b06000;
+  --warn-soft: #fef7e0;
+  --err: #d93025;
+  --err-soft: #fce8e6;
+  --chem-oxidizer: #7a3796;
+
+  /* Thang khoảng cách */
+  --sp-1: 4px;
+  --sp-2: 8px;
+  --sp-3: 12px;
+  --sp-4: 16px;
+  --sp-5: 24px;
+  --sp-6: 32px;
+
+  /* Thang cỡ chữ */
+  --fs-xs: 0.75rem;
+  --fs-sm: 0.875rem;
+  --fs-md: 1rem;
+  --fs-lg: 1.125rem;
+  --fs-xl: 1.375rem;
+
+  /* Bo góc */
+  --r-sm: 6px;
+  --r: 8px;
+  --r-lg: 14px;
+  --r-pill: 999px;
+
+  /* Kích thước khung & chạm */
+  --nav-h: 56px;
+  --top-h: 56px;
+  --tap-min: 44px;
+
+  /* Bóng đổ */
+  --shadow-1: 0 1px 3px rgba(60, 64, 67, .12);
+  --shadow-2: 0 2px 6px rgba(60, 64, 67, .15), 0 1px 2px rgba(60, 64, 67, .1);
+  --shadow-3: 0 8px 28px rgba(60, 64, 67, .22);
+
+  /* Thứ tự lớp (z-index) */
+  --z-sticky: 20;
+  --z-nav: 40;
+  --z-topbar: 40;
+  --z-backdrop: 69;
+  --z-menu: 70;
+  --z-popover: 80;
+  --z-modal: 100;
+  --z-toast: 200;
+  --z-intro: 1000;
+
+  /* Focus & chuyển động */
+  --focus-ring: 0 0 0 2px var(--accent);
+  --ease: cubic-bezier(.22, 1, .36, 1);
+}

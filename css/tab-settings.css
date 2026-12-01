@@ -1,0 +1,39 @@
+/* ===================== Tab Cài đặt ===================== */
+.page-head.head-row{ display:flex; align-items:center; justify-content:space-between; gap:12px; }
+.page-head.head-row h2{ margin:0; }
+
+.wake-switch{ display:inline-flex; align-items:center; gap:9px; margin-left:auto; cursor:pointer; font-size:.8125rem; color:var(--muted); user-select:none; -webkit-tap-highlight-color:transparent; }
+.wake-switch.off{ opacity:.5; cursor:not-allowed; }
+.wake-switch input{ position:absolute; opacity:0; width:1px; height:1px; }
+.wake-switch .sw{ position:relative; flex:none; width:42px; height:24px; border-radius:999px; background:var(--line-strong); transition:background .2s; }
+.wake-switch .sw::after{ content:""; position:absolute; top:3px; left:3px; width:18px; height:18px; border-radius:50%; background:#fff; box-shadow:0 1px 3px rgba(0,0,0,.3); transition:transform .2s; }
+.wake-switch input:checked + .sw{ background:var(--accent); }
+.wake-switch input:checked + .sw::after{ transform:translateX(18px); }
+.wake-switch input:focus-visible + .sw{ outline:2px solid var(--accent); outline-offset:2px; }
+
+.members{ list-style:none; padding:0; margin:8px 0 0; border-top:1px solid var(--line); }
+.members li{ display:flex; align-items:center; gap:4px; padding:6px 0; border-bottom:1px solid var(--line); min-height:52px; }
+.members li .nm{ flex:1; font-weight:500; min-width:0; overflow-wrap:anywhere; }
+.members li .mssv{ flex:0 1 auto; max-width:38%; overflow-wrap:anywhere; color: var(--ink-soft); font-variant-numeric: tabular-nums; font-size:.9rem; margin-right:4px; }
+.members li .mssv.none{ color: var(--muted-2); }
+.members li .link-btn{ padding:0 6px; }
+
+.chem-cfg .nm b{ color: var(--accent-ink); margin-right:4px; }
+.chem-form .lbl{ margin:0 0 12px; }
+.chem-form-row{ display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+.chem-form [hidden]{ display:none !important; }
+.chem-form-err{ min-height:1.2em; color: var(--err); font-size:.8125rem; }
+
+.report-form{ display:grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap:0 12px; margin:4px 0; }
+.report-form .lbl{ min-width:0; margin:10px 0; }
+.report-people-label{ grid-column:1/-1; }
+.report-people-hint{ grid-column:1/-1; margin:-4px 0 0 -8px; }
+.report-options{ display:grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap:0 12px; margin:6px 0 12px; }
+.report-options label{ display:flex; align-items:center; gap:10px; min-height:44px; font-size:.9rem; }
+.report-options input{ flex:none; width:20px; height:20px; margin:0; accent-color: var(--accent); }
+.report-submit{ width:100%; min-height:48px; }
+.report-preview{ width:100%; min-height:48px; margin-top:8px; }
+.report-result{ display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px; margin:14px 0 0!important; color: var(--ok); }
+.report-result span{ overflow-wrap:anywhere; font-size:.875rem; }
+.report-result a.btn{ text-decoration:none; }
+@media(max-width:420px){ .report-form,.report-options{ grid-template-columns:minmax(0,1fr); } }
