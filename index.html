@@ -7,7 +7,7 @@
   <title>LabBook</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/tokens.css">
   <link rel="stylesheet" href="css/base.css">
   <link rel="stylesheet" href="css/layout.css">
@@ -20,18 +20,18 @@
   <div id="app">
     <header class="topbar" hidden>
       <div class="topbar-left">
-        <button id="menu-button" class="icon-button" type="button" aria-label="Mở mục lục" aria-expanded="false">☰</button>
-        <a class="brand" href="#/">LabBook</a>
+        <button id="menu-button" class="brand brand-btn" type="button" aria-label="LABBOOK — mở mục lục" aria-expanded="false" aria-controls="toc">LABBOOK</button>
       </div>
-      <div class="topbar-actions">
-        <button id="ai-button" class="ai-topbar-button" type="button" aria-label="Trợ lý AI" aria-expanded="false" hidden></button>
+      <nav class="topbar-actions" aria-label="Điều hướng chính">
         <button id="search-button" class="icon-button" type="button" aria-label="Tìm kiếm" aria-haspopup="dialog" aria-controls="search-dialog">⌕</button>
+        <button id="ai-button" class="top-tab ai-topbar-button" type="button" aria-label="Trợ lý AI" aria-expanded="false" hidden></button>
+        <a id="settings-button" class="top-tab" href="#/settings">Cài đặt</a>
         <button id="avatar-button" class="avatar-button" type="button" aria-haspopup="menu" aria-expanded="false"></button>
-      </div>
+      </nav>
     </header>
     <div id="subbar" hidden></div>
-    <aside id="toc" aria-label="Mục lục" hidden></aside>
-    <div id="backdrop" hidden></div>
+    <aside id="toc" class="progress-menu" aria-label="Mục lục" hidden></aside>
+    <div id="backdrop" class="progress-backdrop" hidden></div>
     <main id="view" tabindex="-1"></main>
   </div>
   <div id="toast-root" aria-live="polite" aria-atomic="true"></div>

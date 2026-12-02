@@ -1,5 +1,4 @@
 import { h, clear, toast } from "./dom.js";
-import { get, set } from "../core/storage.js";
 import { signOutUser } from "../core/auth.js";
 import { closeSearchModal, initSearchModal } from "./search-modal.js";
 import { closeAIPanel, initAIAssistant, updateAIAssistantAuth } from "../ai/ui.js";
@@ -34,38 +33,48 @@ function closePopover() {
   button?.setAttribute("aria-expanded", "false");
 }
 
-function closeDrawer() {
+export function closeMenu() {
   document.body.classList.remove("drawer-open");
+  document.getElementById("toc")?.setAttribute("hidden", "");
   document.getElementById("backdrop")?.setAttribute("hidden", "");
   document.getElementById("menu-button")?.setAttribute("aria-expanded", "false");
 }
 
-function openDrawer() {
+function openMenu() {
+  closePopover();
   document.body.classList.add("drawer-open");
+  document.getElementById("toc")?.removeAttribute("hidden");
   document.getElementById("backdrop")?.removeAttribute("hidden");
   document.getElementById("menu-button")?.setAttribute("aria-expanded", "true");
 }
 
-export function isSidebarCollapsed() {
-  return document.body.classList.contains("sidebar-collapsed");
-}
-
-export function setSidebarCollapsed(collapsed) {
-  const next = Boolean(collapsed);
-  document.body.classList.toggle("sidebar-collapsed", next);
-  set("shell_sidebar_collapsed", next);
-  window.dispatchEvent(new CustomEvent("labbook:sidebar-change", { detail: { collapsed: next } }));
+function isMenuOpen() {
+  const toc = document.getElementById("toc");
+  return Boolean(toc && !toc.hidden);
 }
 
 export function closeShellRoute() {
   closePopover();
-  closeDrawer();
+  closeMenu();
   document.getElementById("view")?.focus();
+}
+
+export function updateTopbarRoute(route) {
+  const settingsBtn = document.getElementById("settings-button");
+  if (!settingsBtn) return;
+  const active = route?.name === "settings" ||
+    route?.name === "admin" ||
+    route?.name === "admin-import" ||
+    route?.name === "admin-ai";
+  settingsBtn.classList.toggle("active", active);
+  if (active) settingsBtn.setAttribute("aria-current", "page");
+  else settingsBtn.removeAttribute("aria-current");
 }
 
 function toggleAvatarPopover(event) {
   event.stopPropagation();
   if (!state) return;
+  closeMenu();
   const avatar = document.getElementById("avatar-button");
   if (popover) {
     closePopover();
@@ -86,11 +95,24 @@ function toggleAvatarPopover(event) {
     })
   );
   const children = [person, uid];
+  children.push(h("a", {
+    class: "menu-link",
+    href: "#/settings",
+    text: "Cài đặt & Giao diện",
+    onClick: closePopover
+  }));
   if (state.isAdmin) {
     children.push(h("a", {
       class: "menu-link",
       href: "#/admin",
-      text: "Quản trị"
+      text: "Quản trị bài học",
+      onClick: closePopover
+    }));
+    children.push(h("a", {
+      class: "menu-link",
+      href: "#/admin/ai",
+      text: "Phân quyền AI",
+      onClick: closePopover
     }));
   }
   children.push(h("button", {
@@ -112,35 +134,29 @@ function toggleAvatarPopover(event) {
 export function initShell(authState) {
   state = authState;
   const topbar = document.querySelector(".topbar");
-  const subbar = document.getElementById("subbar");
   const toc = document.getElementById("toc");
+  const backdrop = document.getElementById("backdrop");
   topbar.hidden = false;
-  subbar.hidden = false;
-  toc.hidden = false;
-
-  const collapsed = get("shell_sidebar_collapsed", false);
-  document.body.classList.toggle("sidebar-collapsed", Boolean(collapsed));
+  toc.hidden = true;
+  backdrop.hidden = true;
 
   const menu = document.getElementById("menu-button");
   menu.addEventListener("click", () => {
-    if (window.matchMedia("(min-width: 1024px)").matches) {
-      setSidebarCollapsed(!isSidebarCollapsed());
-    } else if (document.body.classList.contains("drawer-open")) {
-      closeDrawer();
-    } else {
-      openDrawer();
-    }
+    if (isMenuOpen()) closeMenu();
+    else openMenu();
   });
 
   document.getElementById("avatar-button")?.addEventListener("click", toggleAvatarPopover);
-  document.getElementById("backdrop").addEventListener("click", closeDrawer);
+  backdrop.addEventListener("click", closeMenu);
   toc.addEventListener("click", event => {
-    if (event.target instanceof Element && event.target.closest("a")) closeDrawer();
+    if (event.target instanceof Element && event.target.closest("a, [data-close-menu]")) {
+      closeMenu();
+    }
   });
   document.addEventListener("keydown", event => {
     if (event.key === "Escape") {
       closePopover();
-      closeDrawer();
+      closeMenu();
     }
   });
   document.addEventListener("click", event => {
@@ -159,11 +175,9 @@ export function hideShell() {
   closeSearchModal();
   closeAIPanel();
   updateAIAssistantAuth(null);
+  closeMenu();
   document.querySelector(".topbar").hidden = true;
-  document.getElementById("subbar").hidden = true;
-  document.getElementById("toc").hidden = true;
-  document.getElementById("backdrop").hidden = true;
-  document.body.classList.remove("drawer-open", "sidebar-collapsed", "ai-panel-open");
+  document.body.classList.remove("drawer-open", "ai-panel-open");
   closePopover();
 }
 

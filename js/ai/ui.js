@@ -62,8 +62,8 @@ function updateTopbarButton(authState) {
     : "Tài khoản chưa được quản trị viên cấp quyền sử dụng AI";
 
   topbarButton.append(
-    svgIcon(allowed ? "sparkles" : "lock", { size: 17 }),
-    h("span", { class: "ai-topbar-label", text: "Trợ lý AI" })
+    svgIcon(allowed ? "sparkles" : "lock", { size: 16 }),
+    h("span", { class: "ai-topbar-label", text: "AI" })
   );
 }
 

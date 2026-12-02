@@ -21,6 +21,9 @@ function parseHash(hash) {
       }
     };
   }
+  if (value === "#/settings") {
+    return { name: "settings", hash: value, params: {} };
+  }
   if (value === "#/admin") {
     return { name: "admin", hash: value, params: {} };
   }

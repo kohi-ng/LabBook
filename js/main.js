@@ -1,7 +1,8 @@
 import { initAuth, subscribe } from "./core/auth.js";
 import { startRouter, navigate } from "./core/router.js";
+import { initTheme } from "./core/theme.js";
 import { clear, h, toast } from "./ui/dom.js";
-import { initShell, hideShell, closeShellRoute, updateShell } from "./ui/shell.js";
+import { initShell, hideShell, closeShellRoute, updateShell, updateTopbarRoute } from "./ui/shell.js";
 import { invalidateCatalogCache, listCatalog } from "./data/catalog.js";
 import { updateSearchCatalog } from "./ui/search-modal.js";
 import { setTocMode } from "./ui/toc.js";
@@ -9,8 +10,18 @@ import { clearLessonContext } from "./ai/context.js";
 import { renderLogin } from "./ui/views/login.js";
 import { renderLibrary } from "./ui/views/library.js";
 import { renderUnit } from "./ui/views/unit.js";
+import { renderSettings } from "./ui/views/settings.js";
 import { renderAdmin } from "./ui/views/admin.js";
 import { renderNotFound } from "./ui/views/notfound.js";
+
+initTheme();
+
+// Gỡ các Service Worker cũ (nếu có từ bản nền trước) để trình duyệt không bị kẹt cache cũ.
+if ("serviceWorker" in navigator) {
+  navigator.serviceWorker.getRegistrations()
+    .then(regs => regs.forEach(reg => { void reg.unregister(); }))
+    .catch(() => {});
+}
 
 const view = document.getElementById("view");
 let shellInitialized = false;
@@ -31,11 +42,6 @@ function disposeCurrentView() {
     controller.cleanup();
   }
   activeUnitToc = null;
-  const subbar = document.getElementById("subbar");
-  if (subbar) {
-    delete subbar.dataset.unitId;
-    clear(subbar);
-  }
 }
 
 function renderToc() {
@@ -125,10 +131,11 @@ function renderNotConfigured() {
 function renderRoute(route) {
   if (!currentState || currentState.status !== "signed_in") return;
 
-  // Khi chuyển mục con trong cùng một bài học: giữ nguyên DOM #subbar & controller để bảo toàn scrollLeft.
+  // Chuyển mục con trong cùng một bài học: giữ nguyên dải tab & vị trí scrollLeft.
   if (route.name === "unit" && activeUnitController && activeUnitController.unitId === route.params.unitId) {
     currentRoute = route;
     closeShellRoute();
+    updateTopbarRoute(route);
     activeUnitController.updateSection(route.params.sectionIdx);
     return;
   }
@@ -142,6 +149,7 @@ function renderRoute(route) {
   }
 
   closeShellRoute();
+  updateTopbarRoute(route);
   renderToc();
   clear(view);
   if (route.name === "library") {
@@ -162,6 +170,9 @@ function renderRoute(route) {
     });
     activeUnitController = unitView;
     view.append(unitView.element);
+  } else if (route.name === "settings") {
+    clearLessonContext("settings");
+    view.append(renderSettings(currentState));
   } else if (route.name === "admin" || route.name === "admin-import" || route.name === "admin-ai") {
     clearLessonContext("admin");
     view.append(renderAdmin(route, currentState, { refreshCatalog }));

@@ -1,18 +1,21 @@
-import { clear, h } from "./dom.js";
+import { clear, h, svgIcon } from "./dom.js";
 
 function publishedCount(subject) {
   return (subject.chapters || []).reduce((total, chapter) =>
     total + (chapter.units || []).length, 0);
 }
 
-function tocLink(href, label, count, active, extraClass = "") {
-  return h("a", {
-    class: `toc-link ${extraClass}`.trim(),
-    href,
-    "aria-current": active ? "page" : undefined
-  },
-  h("span", { text: label }),
-  count === null ? null : h("span", { class: "toc-count", text: String(count) }));
+function menuHead(title, subtitle) {
+  return h("div", { class: "pm-head" },
+    h("div", { class: "pm-head-info" },
+      h("strong", { text: title }),
+      subtitle ? h("span", { class: "pm-sub", text: subtitle }) : null),
+    h("button", {
+      class: "pm-close-btn",
+      type: "button",
+      "data-close-menu": "true",
+      "aria-label": "Đóng mục lục"
+    }, svgIcon("close", { size: 18 })));
 }
 
 export function renderCatalogToc({
@@ -24,90 +27,105 @@ export function renderCatalogToc({
   error = null,
   onRetry = () => {}
 } = {}) {
-  const nav = h("nav", { class: "toc-nav", "aria-label": "Mục lục thư viện" });
-  nav.append(tocLink("#/", "Tất cả môn học", null,
-    activeRoute === "library" && !activeSubjectId));
+  const wrap = h("nav", { class: "pm-body", "aria-label": "Mục lục thư viện" },
+    menuHead("Thư viện LabBook", "Chọn môn học hoặc khu vực quản trị"));
+
+  const list = h("div", { class: "pm-section" });
+  list.append(h("a", {
+    class: `pm-link${activeRoute === "library" && !activeSubjectId ? " active" : ""}`,
+    href: "#/"
+  }, h("span", { text: "Tất cả môn học" })));
 
   if (loading) {
-    nav.append(h("p", { class: "toc-status", role: "status", text: "Đang tải mục lục..." }));
+    list.append(h("p", { class: "pm-empty", role: "status", text: "Đang tải mục lục..." }));
   } else if (error) {
-    nav.append(h("p", { class: "toc-status", role: "alert", text: "Không tải được mục lục." }));
-    nav.append(h("button", {
-      class: "secondary-button toc-retry",
+    list.append(h("p", { class: "pm-empty", role: "alert", text: "Không tải được mục lục." }));
+    list.append(h("button", {
+      class: "secondary-button",
       type: "button",
       text: "Thử lại",
       onClick: onRetry
     }));
   } else {
     for (const subject of catalog) {
-      nav.append(tocLink(
-        `#/s/${encodeURIComponent(subject.id)}`,
-        subject.title,
-        publishedCount(subject),
-        activeRoute === "library" && activeSubjectId === subject.id
-      ));
+      list.append(h("a", {
+        class: `pm-link${activeRoute === "library" && activeSubjectId === subject.id ? " active" : ""}`,
+        href: `#/s/${encodeURIComponent(subject.id)}`
+      },
+      h("span", { text: subject.title }),
+      h("span", { class: "pm-count", text: `${publishedCount(subject)} bài` })));
     }
   }
+  wrap.append(list);
+
+  const tools = h("div", { class: "pm-section" },
+    h("p", { class: "pm-group-label", text: isAdmin ? "Cài đặt & Quản trị" : "Tiện ích" }),
+    h("a", {
+      class: `pm-link${activeRoute === "settings" ? " active" : ""}`,
+      href: "#/settings"
+    }, h("span", { text: "Cài đặt & Giao diện (Sáng / Tối)" })));
 
   if (isAdmin) {
-    nav.append(h("h2", { class: "toc-heading", text: "Quản trị" }));
-    nav.append(h("a", {
-      class: "toc-admin-link",
-      href: "#/admin",
-      "aria-current": activeRoute === "admin" ? "page" : undefined,
-      text: "Quản trị"
-    }));
-    nav.append(h("a", {
-      class: "toc-admin-link",
-      href: "#/admin/import",
-      "aria-current": activeRoute === "admin-import" ? "page" : undefined,
-      text: "Nhập JSON"
-    }));
-    nav.append(h("a", {
-      class: "toc-admin-link",
-      href: "#/admin/ai",
-      "aria-current": activeRoute === "admin-ai" ? "page" : undefined,
-      text: "Phân quyền AI"
-    }));
+    tools.append(
+      h("a", {
+        class: `pm-link${activeRoute === "admin" ? " active" : ""}`,
+        href: "#/admin"
+      }, h("span", { text: "Quản trị danh sách bài" })),
+      h("a", {
+        class: `pm-link${activeRoute === "admin-import" ? " active" : ""}`,
+        href: "#/admin/import"
+      }, h("span", { text: "Nhập / Cấu hình JSON" })),
+      h("a", {
+        class: `pm-link${activeRoute === "admin-ai" ? " active" : ""}`,
+        href: "#/admin/ai"
+      }, h("span", { text: "Phân quyền AI (Admin / Student)" })));
   }
-
-  return nav;
+  wrap.append(tools);
+  return wrap;
 }
 
 export function renderUnitToc({
   unit,
   activeSectionIdx = 0,
+  visited = null,
   viewMode = "single",
   onSectionSelect = () => {}
 } = {}) {
-  const nav = h("nav", { class: "toc-nav", "aria-label": "Mục lục bài học" });
-  nav.append(h("a", {
-    class: "toc-link toc-back-link",
-    href: unit?.subject?.id ? `#/s/${encodeURIComponent(unit.subject.id)}` : "#/",
-    text: "← Về Thư viện"
-  }));
-  if (unit?.title) {
-    nav.append(h("h2", { class: "toc-heading unit-toc-title", text: unit.title }));
-  }
+  const sections = unit?.sections || [];
+  const wrap = h("nav", { class: "pm-body", "aria-label": "Mục lục bài học" },
+    menuHead(unit?.title || "Bài học", `${unit?.code ? `${unit.code} · ` : ""}${sections.length} mục`));
 
-  for (const [index, section] of (unit?.sections || []).entries()) {
-    nav.append(h("a", {
-      class: "toc-link toc-section-link",
+  const backHref = unit?.subject?.id ? `#/s/${encodeURIComponent(unit.subject.id)}` : "#/";
+  wrap.append(h("div", { class: "pm-quick-bar" },
+    h("a", { class: "pm-back-link", href: backHref, text: "← Danh sách bài" }),
+    h("a", { class: "pm-back-link", href: "#/", text: "Tất cả môn" })));
+
+  const list = h("div", { class: "pm-steps" });
+  sections.forEach((section, index) => {
+    const active = index === activeSectionIdx;
+    const done = !active && Boolean(visited?.has(index));
+    const link = h("a", {
+      class: `pm-step${active ? " active" : ""}${done ? " done" : ""}`,
       href: viewMode === "all" ? `#unit-section-${index}` : `#/u/${encodeURIComponent(unit.id)}/${index}`,
-      "aria-current": index === activeSectionIdx ? "location" : undefined,
+      "aria-current": active ? "location" : undefined,
       onClick: viewMode === "all"
         ? event => {
           event.preventDefault();
           onSectionSelect(index);
         }
         : undefined
-    }, h("span", { text: section.label || section.title || String(index + 1) })));
-  }
+    },
+    h("b", { text: section.label || String(index + 1) }),
+    h("span", { text: section.title || `Mục ${index + 1}` }));
+    list.append(link);
+  });
 
-  if (!unit?.sections?.length) {
-    nav.append(h("p", { class: "toc-status", text: "Bài học chưa có mục con." }));
+  if (!sections.length) {
+    wrap.append(h("p", { class: "pm-empty", text: "Bài học chưa có mục con." }));
+  } else {
+    wrap.append(h("div", { class: "pm-section" }, list));
   }
-  return nav;
+  return wrap;
 }
 
 export function setTocMode(mode, options = {}) {

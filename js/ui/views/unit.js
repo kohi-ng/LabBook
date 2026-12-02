@@ -4,8 +4,7 @@ import { canUseAI } from "../../core/auth.js";
 import { navigate } from "../../core/router.js";
 import { setLessonContext } from "../../ai/context.js";
 import { openAIWithPrompt } from "../../ai/ui.js";
-import { clear, h, svgIcon } from "../dom.js";
-import { isSidebarCollapsed, setSidebarCollapsed } from "../shell.js";
+import { clear, h } from "../dom.js";
 import { renderBlock } from "../../render/registry.js";
 
 const MODE_LABELS = {
@@ -19,7 +18,6 @@ const MODE_LABELS = {
   ebook_outsource: "Tài liệu tham khảo"
 };
 const visitedByUnit = new Map();
-let activeSubbarOwner = null;
 
 function safeSectionIndex(value, sectionCount) {
   return Number.isInteger(value) && value >= 0 && value < sectionCount ? value : 0;
@@ -44,141 +42,13 @@ function modeTone(mode) {
   return "lecture";
 }
 
-function computeUnitStats(unit) {
-  const sections = Array.isArray(unit.sections) ? unit.sections : [];
-  let words = 0;
-  let exerciseCount = 0;
-  const countWords = str => {
-    if (typeof str !== "string") return;
-    const trimmed = str.trim();
-    if (trimmed) words += trimmed.split(/\s+/).length;
-  };
-  countWords(unit.title);
-  countWords(unit.summary);
-  for (const section of sections) {
-    countWords(section.title);
-    for (const block of section.blocks || []) {
-      if (block.type === "quiz" || block.type === "qa_reveal") exerciseCount += 1;
-      countWords(block.body);
-      countWords(block.question);
-      countWords(block.shortAnswer);
-      countWords(block.detail);
-      countWords(block.explanation);
-      if (Array.isArray(block.items)) {
-        for (const item of block.items) {
-          countWords(item.heading);
-          countWords(item.text);
-          countWords(item.note);
-        }
-      }
-      if (Array.isArray(block.tabs)) {
-        for (const tab of block.tabs) {
-          countWords(tab.label);
-          countWords(tab.body);
-          countWords(tab.note);
-        }
-      }
-    }
-  }
-  const minutes = Math.max(2, Math.round(words / 180));
-  return { sectionCount: sections.length, minutes, exerciseCount };
-}
-
-function sectionKind(unit, section) {
-  const blocks = Array.isArray(section.blocks) ? section.blocks : [];
-  const hasExercise = blocks.some(b => b.type === "quiz" || b.type === "qa_reveal");
-  const hasSteps = blocks.some(b => b.type === "steps");
-  if (hasExercise || unit.mode === "practice" || unit.mode === "assignment") {
-    return { cls: "section-kind-exercise", label: "Thực hành · Bài tập" };
-  }
-  if (hasSteps || unit.mode === "sop") {
-    return { cls: "section-kind-sop", label: "Quy trình · Thao tác" };
-  }
-  return { cls: "section-kind-theory", label: "Lý thuyết" };
-}
-
-function renderBlockList(unit, section, sectionIdx) {
-  const aiAllowed = canUseAI();
-  return h("div", { class: "lesson-blocks" },
-    ...section.blocks.map((block, blockIndex) =>
-      renderBlock(block, {
-        unit,
-        section,
-        sectionIdx,
-        blockIndex,
-        canUseAI: aiAllowed,
-        onAskAI: openAIWithPrompt
-      })));
-}
-
-function renderUnitHeader(unit) {
-  const tone = modeTone(unit.mode);
-  const stats = computeUnitStats(unit);
-  const breadcrumb = h("nav", { class: "unit-breadcrumb", "aria-label": "Đường dẫn" },
-    h("a", { href: "#/", text: "Thư viện" }),
-    h("span", { "aria-hidden": "true", text: "›" }),
-    h("a", {
-      href: unit.subject?.id ? `#/s/${encodeURIComponent(unit.subject.id)}` : "#/",
-      text: unit.subject?.title || "Môn học"
-    }),
-    h("span", { "aria-hidden": "true", text: "›" }),
-    h("span", { text: unit.chapter?.title || "Chương" }));
-
-  const metaItems = [
-    `${stats.sectionCount} mục`,
-    `~${stats.minutes} phút đọc`
-  ];
-  if (stats.exerciseCount > 0) {
-    metaItems.push(`${stats.exerciseCount} câu hỏi / bài tập`);
-  }
-
-  const tags = Array.isArray(unit.tags) && unit.tags.length
-    ? h("ul", { class: "unit-tags", "aria-label": "Thẻ chủ đề" },
-      ...unit.tags.map(tag => h("li", { text: tag })))
-    : null;
-
-  return h("header", { class: `unit-header unit-hero unit-hero-${tone}` },
-    breadcrumb,
-    h("div", { class: "unit-badges" },
-      h("span", { class: "unit-code-badge", text: unit.code || "Bài học" }),
-      h("span", { class: `unit-mode unit-mode-${tone}`, text: modeLabel(unit.mode) })),
-    h("h1", { text: unit.title || "Bài học" }),
-    unit.summary ? h("p", { class: "unit-summary", text: unit.summary }) : null,
-    h("div", { class: "unit-hero-meta" },
-      ...metaItems.map(text => h("span", { class: "unit-meta-pill", text }))),
-    tags);
-}
-
-function renderSection(unit, section, index, { animate = false } = {}) {
-  const kind = sectionKind(unit, section);
-  const partNumber = `Phần ${String(index + 1).padStart(2, "0")}`;
-  return h("article", {
-    class: `lesson-section ${kind.cls}${animate ? " is-entering" : ""}`,
-    id: `unit-section-${index}`,
-    "data-section-index": String(index),
-    "aria-labelledby": `unit-section-title-${index}`
-  },
-  h("header", { class: "lesson-section-heading" },
-    h("div", { class: "lesson-section-kicker" },
-      h("span", { class: "section-part-badge", text: partNumber }),
-      h("span", { class: "section-kind-label", text: kind.label })),
-    h("h2", { id: `unit-section-title-${index}`, text: section.title })),
-  renderBlockList(unit, section, index));
-}
-
-function attachDragToScroll(strip, wrapper) {
+function attachDragToScroll(strip) {
   let pointerDown = false;
   let dragged = false;
   let startX = 0;
   let startScrollLeft = 0;
   let suppressNextClick = false;
   const DRAG_THRESHOLD = 6;
-
-  function updateEdgeFades() {
-    const maxScroll = Math.max(0, strip.scrollWidth - strip.clientWidth);
-    wrapper.classList.toggle("can-scroll-left", strip.scrollLeft > 4);
-    wrapper.classList.toggle("can-scroll-right", strip.scrollLeft < maxScroll - 4);
-  }
 
   strip.addEventListener("mousedown", event => {
     if (event.button !== 0) return;
@@ -198,7 +68,6 @@ function attachDragToScroll(strip, wrapper) {
     if (dragged) {
       event.preventDefault();
       strip.scrollLeft = startScrollLeft - delta;
-      updateEdgeFades();
     }
   };
 
@@ -220,20 +89,29 @@ function attachDragToScroll(strip, wrapper) {
     }
   }, true);
 
-  strip.addEventListener("scroll", updateEdgeFades, { passive: true });
   window.addEventListener("mousemove", onMouseMove);
   window.addEventListener("mouseup", onMouseUp);
-  window.addEventListener("resize", updateEdgeFades, { passive: true });
-  requestAnimationFrame(updateEdgeFades);
 
   return {
-    updateEdgeFades,
     destroy() {
       window.removeEventListener("mousemove", onMouseMove);
       window.removeEventListener("mouseup", onMouseUp);
-      window.removeEventListener("resize", updateEdgeFades);
     }
   };
+}
+
+function renderBlockList(unit, section, sectionIdx) {
+  const aiAllowed = canUseAI();
+  return h("div", { class: "lesson-blocks" },
+    ...section.blocks.map((block, blockIndex) =>
+      renderBlock(block, {
+        unit,
+        section,
+        sectionIdx,
+        blockIndex,
+        canUseAI: aiAllowed,
+        onAskAI: openAIWithPrompt
+      })));
 }
 
 export function renderUnit(route, {
@@ -242,47 +120,32 @@ export function renderUnit(route, {
   unitReader = getUnit
 } = {}) {
   const unitId = route.params.unitId;
-  const subbar = document.getElementById("subbar");
-  const ownerToken = {};
   let disposed = false;
   let loadedUnit = null;
   let activeIndex = 0;
   let viewMode = "single";
+  let expOpen = true;
+  let sectionOpen = true;
   let observer = null;
   let keydownHandler = null;
-  let sidebarListener = null;
   let dragController = null;
+  let preserveTabScrollOnce = false;
+
+  // Các node cố định (không xóa-vẽ lại khi chuyển mục cùng unitId để giữ nguyên scrollLeft!)
   let tabStrip = null;
   let tabButtons = [];
-  let activeCount = null;
-  let progressFill = null;
-  let progressTrack = null;
-  let previousButton = null;
-  let nextButton = null;
-  let focusButton = null;
-  let preserveTabScrollOnce = false;
-  let sectionHost = null;
+  let expDetailsWrap = null;
+  let expToggleBtn = null;
+  let sectionHeadHost = null;
+  let sectionBodyHost = null;
   const desktopQuery = window.matchMedia("(min-width: 1024px)");
-  const root = h("section", { class: "page page-unit" });
+  const root = h("section", { class: "page page-unit sop-view" });
 
-  activeSubbarOwner = ownerToken;
-  document.body.classList.add("unit-view-active");
-  clear(subbar);
-  delete subbar.dataset.unitId;
   root.append(h("div", {
     class: "unit-state",
     role: "status",
     text: "Đang tải bài học..."
   }));
-
-  function clearOwnedSubbar() {
-    if (activeSubbarOwner !== ownerToken) return;
-    dragController?.destroy();
-    dragController = null;
-    clear(subbar);
-    delete subbar.dataset.unitId;
-    activeSubbarOwner = null;
-  }
 
   function syncAIContext() {
     if (!loadedUnit || disposed) return;
@@ -298,6 +161,7 @@ export function renderUnit(route, {
     onTocChange({
       unit: loadedUnit,
       activeSectionIdx: activeIndex,
+      visited: getVisited(unitId),
       viewMode,
       onSectionSelect: index => scrollToSection(index)
     });
@@ -308,37 +172,25 @@ export function renderUnit(route, {
     if (!button || !tabStrip) return;
     const stripRect = tabStrip.getBoundingClientRect();
     const btnRect = button.getBoundingClientRect();
-    const isClipped = btnRect.left < stripRect.left + 8 || btnRect.right > stripRect.right - 8;
-    if (isClipped) {
+    if (btnRect.left < stripRect.left + 8 || btnRect.right > stripRect.right - 8) {
       button.scrollIntoView?.({ inline: "nearest", block: "nearest", behavior: "smooth" });
     }
   }
 
-  function updateSubbarState(index, { ensureVisible = false } = {}) {
+  function updateTabStates(index, { ensureVisible = false } = {}) {
     if (!loadedUnit || index < 0 || index >= loadedUnit.sections.length) return;
     activeIndex = index;
-    getVisited(unitId).add(index);
-    tabButtons.forEach((button, tabIndex) => {
-      const active = tabIndex === index;
-      button.classList.toggle("is-active", active);
-      button.setAttribute("aria-selected", String(active));
-      button.setAttribute("tabindex", active ? "0" : "-1");
-      const visited = getVisited(unitId).has(tabIndex);
-      button.classList.toggle("is-visited", visited && !active);
-      const indicator = button.querySelector(".unit-tab-visited");
-      if (indicator) indicator.hidden = active || !visited;
+    const visited = getVisited(unitId);
+    visited.add(index);
+    tabButtons.forEach((btn, tabIdx) => {
+      const active = tabIdx === index;
+      const done = !active && visited.has(tabIdx);
+      btn.classList.toggle("active", active);
+      btn.classList.toggle("done", done);
+      btn.setAttribute("aria-selected", String(active));
+      btn.setAttribute("tabindex", active ? "0" : "-1");
     });
-    if (activeCount) activeCount.textContent = `${index + 1}/${loadedUnit.sections.length}`;
-    if (progressFill) {
-      progressFill.style.width = `${((index + 1) / loadedUnit.sections.length) * 100}%`;
-    }
-    if (progressTrack) progressTrack.setAttribute("aria-valuenow", String(index + 1));
-    if (previousButton) previousButton.disabled = index === 0;
-    if (nextButton) nextButton.disabled = index === loadedUnit.sections.length - 1;
-    if (ensureVisible) {
-      ensureTabVisibleIfClipped(index);
-    }
-    dragController?.updateEdgeFades();
+    if (ensureVisible) ensureTabVisibleIfClipped(index);
     notifyToc();
     syncAIContext();
   }
@@ -358,173 +210,139 @@ export function renderUnit(route, {
     if (!loadedUnit || index < 0 || index >= loadedUnit.sections.length) return;
     const section = root.querySelector(`#unit-section-${index}`);
     section?.scrollIntoView({ behavior: "smooth", block: "start" });
-    updateSubbarState(index, { ensureVisible: ensureTabVisible });
+    updateTabStates(index, { ensureVisible: ensureTabVisible });
+    renderSectionRunHead();
   }
 
-  function buildSubbar() {
+  function renderSectionRunHead() {
+    if (!loadedUnit || !sectionHeadHost) return;
+    clear(sectionHeadHost);
     const sections = loadedUnit.sections;
-    previousButton = h("button", {
-      class: "unit-subbar-arrow",
+    const activeSection = sections[activeIndex] || sections[0];
+    const visited = getVisited(unitId);
+    const pct = sections.length ? Math.round(((activeIndex + 1) / sections.length) * 100) : 0;
+
+    const headingBtn = h("button", {
+      class: "acc-btn",
       type: "button",
-      "aria-label": "Mục trước",
-      text: "‹",
-      onClick: () => selectSection(activeIndex - 1, { fromTabClick: false })
-    });
-    nextButton = h("button", {
-      class: "unit-subbar-arrow",
-      type: "button",
-      "aria-label": "Mục tiếp",
-      text: "›",
-      onClick: () => selectSection(activeIndex + 1, { fromTabClick: false })
-    });
-    tabStrip = h("div", {
-      class: "unit-tab-list",
-      role: "tablist",
-      "aria-label": "Các mục bài học"
-    });
-    tabButtons = sections.map((section, index) => {
-      const button = h("button", {
-        class: "unit-tab",
-        type: "button",
-        role: "tab",
-        "aria-label": `${index + 1}: ${section.title}`,
-        "aria-controls": `unit-section-${index}`,
-        tabindex: index === activeIndex ? "0" : "-1",
-        "aria-selected": "false",
-        onClick: () => selectSection(index, { fromTabClick: true })
-      },
-      h("span", { class: "unit-tab-label", text: section.label || String(index + 1) }),
-      h("span", {
-        class: "unit-tab-visited",
-        "aria-label": "Đã ghé qua",
-        hidden: !getVisited(unitId).has(index)
-      }));
-      tabStrip.append(button);
-      return button;
-    });
-
-    const stripWrap = h("div", { class: "unit-tab-strip-wrap" }, tabStrip);
-    activeCount = h("span", { class: "unit-section-count", "aria-live": "polite" });
-    progressFill = h("span", { class: "unit-progress-fill" });
-    progressTrack = h("div", {
-      class: "unit-progress-track",
-      role: "progressbar",
-      "aria-label": "Tiến độ bài học",
-      "aria-valuemin": "0",
-      "aria-valuemax": String(sections.length),
-      "aria-valuenow": "1"
-    }, progressFill);
-    const nav = h("div", { class: "unit-subbar-nav" },
-      previousButton, stripWrap, activeCount, nextButton);
-
-    tabStrip.addEventListener("keydown", event => {
-      if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
-      const currentIndex = tabButtons.indexOf(event.target);
-      if (currentIndex < 0) return;
-      const direction = event.key === "ArrowRight" ? 1 : -1;
-      const nextIndex = (currentIndex + direction + tabButtons.length) % tabButtons.length;
-      event.preventDefault();
-      event.stopPropagation();
-      tabButtons[nextIndex].focus();
-      selectSection(nextIndex, { fromTabClick: false });
-    });
-
-    const bar = h("div", { class: "unit-subbar-content" }, nav, progressTrack);
-    dragController?.destroy();
-    clear(subbar);
-    subbar.dataset.unitId = unitId;
-    subbar.append(bar);
-    subbar.hidden = false;
-    dragController = attachDragToScroll(tabStrip, stripWrap);
-    updateSubbarState(activeIndex, { ensureVisible: activeIndex > 0 });
-  }
-
-  function renderDraftNotice() {
-    if (loadedUnit.status !== "draft" || !isAdmin) return null;
-    return h("aside", { class: "unit-draft-notice", role: "status" },
-      h("span", { text: "Bản nháp — Chỉ quản trị viên nhìn thấy" }),
-      h("a", {
-        class: "secondary-button",
-        href: `#/admin/import/${encodeURIComponent(unitId)}`,
-        text: "Sửa JSON"
-      }));
-  }
-
-  function updateFocusButtonState() {
-    if (!focusButton) return;
-    const focused = isSidebarCollapsed();
-    focusButton.setAttribute("aria-pressed", String(focused));
-    focusButton.classList.toggle("is-active", focused);
-    const label = focusButton.querySelector("span");
-    if (label) label.textContent = focused ? "Hiện mục lục" : "Chế độ Tập trung";
-  }
-
-  function renderControlsBar() {
-    if (!desktopQuery.matches) {
-      return h("p", { class: "view-mode-mobile", text: "Đang xem từng mục để đọc gọn trên thiết bị di động." });
-    }
-    const singleButton = h("button", {
-      class: "view-mode-button",
-      type: "button",
-      "aria-pressed": String(viewMode === "single"),
-      text: "Từng mục",
-      onClick: () => setViewMode("single")
-    });
-    const allButton = h("button", {
-      class: "view-mode-button",
-      type: "button",
-      "aria-pressed": String(viewMode === "all"),
-      text: "Toàn bài",
-      onClick: () => setViewMode("all")
-    });
-    focusButton = h("button", {
-      class: "secondary-button focus-mode-button",
-      type: "button",
-      "aria-pressed": String(isSidebarCollapsed()),
+      "aria-expanded": String(sectionOpen),
       onClick: () => {
-        setSidebarCollapsed(!isSidebarCollapsed());
-        updateFocusButtonState();
+        sectionOpen = !sectionOpen;
+        renderSectionRunHead();
       }
     },
-    svgIcon("focus", { size: 16 }),
-    h("span", { text: isSidebarCollapsed() ? "Hiện mục lục" : "Chế độ Tập trung" }));
-    updateFocusButtonState();
+    h("span", { text: activeSection.title || `Mục ${activeIndex + 1}` }),
+    h("span", { class: `chev${sectionOpen ? " open" : ""}`, "aria-hidden": "true" }));
 
-    return h("div", { class: "unit-controls-bar" },
-      h("div", {
-        class: "view-mode-toggle",
-        role: "group",
-        "aria-label": "Chế độ xem bài học"
-      }, singleButton, allButton),
-      focusButton);
+    const metaRow = h("div", { class: "section-meta-row" },
+      h("p", {
+        class: "muted small",
+        text: `Mục ${activeIndex + 1}/${sections.length} · Đã xem ${visited.size}/${sections.length}`
+      }),
+      desktopQuery.matches
+        ? h("div", { class: "sop-view-mode-inline", role: "group", "aria-label": "Chế độ xem" },
+          h("button", {
+            class: `link-btn${viewMode === "single" ? " is-current" : " muted"}`,
+            type: "button",
+            text: "Từng mục",
+            onClick: () => setViewMode("single")
+          }),
+          h("span", { class: "muted", "aria-hidden": "true", text: "·" }),
+          h("button", {
+            class: `link-btn${viewMode === "all" ? " is-current" : " muted"}`,
+            type: "button",
+            text: "Toàn bài",
+            onClick: () => setViewMode("all")
+          }))
+        : null);
+
+    const bar = h("div", {
+      class: "bar",
+      role: "progressbar",
+      "aria-label": "Tiến độ xem bài",
+      "aria-valuemin": "0",
+      "aria-valuemax": String(sections.length),
+      "aria-valuenow": String(activeIndex + 1)
+    }, h("span", { style: { width: `${pct}%` } }));
+
+    sectionHeadHost.append(
+      h("h2", {}, headingBtn),
+      metaRow,
+      bar
+    );
+
+    if (sectionOpen && sections.length > 1) {
+      const strip = h("nav", { class: "toc-strip", "aria-label": "Chọn nhanh mục" },
+        ...sections.map((sec, idx) => {
+          const isCur = idx === activeIndex;
+          const isDone = !isCur && visited.has(idx);
+          return h("button", {
+            class: `toc-pip${isCur ? " active" : ""}${isDone ? " done" : ""}`,
+            type: "button",
+            "aria-pressed": String(isCur),
+            title: sec.title || `Mục ${idx + 1}`,
+            text: String(idx + 1),
+            onClick: () => selectSection(idx, { fromTabClick: false })
+          });
+        }));
+      sectionHeadHost.append(strip);
+    }
   }
 
-  function renderSectionNavigation() {
+  function renderStepNav() {
     const sections = loadedUnit.sections;
-    const previousSection = sections[activeIndex - 1];
-    const nextSection = sections[activeIndex + 1];
-    const previous = h("button", {
-      class: "secondary-button section-navigation-button",
-      type: "button",
-      disabled: !previousSection,
-      text: previousSection
-        ? `← Mục trước · ${previousSection.title}`
-        : "← Mục trước",
-      onClick: () => selectSection(activeIndex - 1, { fromTabClick: false })
-    });
-    const next = nextSection
+    const prevIdx = activeIndex - 1;
+    const nextIdx = activeIndex + 1;
+    const aiBtn = canUseAI()
       ? h("button", {
-        class: "primary-button section-navigation-button",
+        class: "btn sm",
         type: "button",
-        text: `Mục tiếp · ${nextSection.title} →`,
-        onClick: () => selectSection(activeIndex + 1, { fromTabClick: false })
+        text: "Hỏi AI về mục này",
+        onClick: () => {
+          openAIWithPrompt({
+            prompt: `Hãy tóm tắt ngắn gọn và giải thích trọng tâm của mục "${sections[activeIndex]?.title || ""}" trong bài học này.`,
+            autoSend: true
+          });
+        }
+      })
+      : null;
+
+    const nextControl = nextIdx < sections.length
+      ? h("button", {
+        class: "btn sm primary",
+        type: "button",
+        text: "Mục kế ›",
+        onClick: () => selectSection(nextIdx, { fromTabClick: false })
       })
       : h("a", {
-        class: "primary-button section-navigation-button",
+        class: "btn sm primary",
         href: loadedUnit.subject?.id ? `#/s/${encodeURIComponent(loadedUnit.subject.id)}` : "#/",
-        text: "Hoàn tất · Về Thư viện"
+        text: "Hoàn tất ›"
       });
-    return h("nav", { class: "section-navigation", "aria-label": "Điều hướng mục" }, previous, next);
+
+    return h("div", { class: "btn-row sop-step-nav" },
+      h("button", {
+        class: "btn sm",
+        type: "button",
+        disabled: prevIdx < 0,
+        text: "‹ Mục trước",
+        onClick: () => selectSection(prevIdx, { fromTabClick: false })
+      }),
+      aiBtn,
+      nextControl);
+  }
+
+  function renderSingleSection(section, index, { animate = false } = {}) {
+    return h("article", {
+      class: `sopstep lesson-section${animate ? " is-entering" : ""}`,
+      id: `unit-section-${index}`,
+      "data-section-index": String(index)
+    },
+    h("div", { class: "step-meta" },
+      h("span", { class: "step-label", text: section.label || `Mục ${index + 1}` }),
+      h("span", { class: "step-role", text: `${section.blocks?.length || 0} nội dung` })),
+    renderBlockList(loadedUnit, section, index),
+    viewMode === "single" ? renderStepNav() : null);
   }
 
   function startFullViewObserver() {
@@ -536,62 +354,139 @@ export function renderUnit(route, {
         .filter(entry => entry.isIntersecting)
         .sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top);
       if (!visible.length) return;
-      updateSubbarState(Number(visible[0].target.dataset.sectionIndex), { ensureVisible: false });
+      const idx = Number(visible[0].target.dataset.sectionIndex);
+      if (idx !== activeIndex) {
+        updateTabStates(idx, { ensureVisible: false });
+        renderSectionRunHead();
+      }
     }, {
-      rootMargin: "-120px 0px -65% 0px",
+      rootMargin: "-90px 0px -65% 0px",
       threshold: 0
     });
-    root.querySelectorAll(".lesson-section").forEach(section => observer.observe(section));
+    sectionBodyHost?.querySelectorAll(".lesson-section").forEach(sec => observer.observe(sec));
   }
 
   function renderSectionBody({ animate = false } = {}) {
-    if (!loadedUnit || !sectionHost || disposed) return;
+    if (!loadedUnit || !sectionBodyHost || disposed) return;
     observer?.disconnect();
     observer = null;
-    clear(sectionHost);
+    clear(sectionBodyHost);
     const sections = loadedUnit.sections;
     if (viewMode === "all") {
-      sectionHost.className = "lesson-sections lesson-sections-all";
-      sectionHost.append(...sections.map((section, index) => renderSection(loadedUnit, section, index)));
+      sectionBodyHost.append(
+        ...sections.map((section, idx) => h("div", { class: "sop-all-item" },
+          h("h3", { class: "sop-all-heading", text: `${section.label || idx + 1}. ${section.title}` }),
+          renderSingleSection(section, idx)))
+      );
       startFullViewObserver();
     } else {
-      sectionHost.className = "lesson-sections lesson-sections-single";
-      sectionHost.append(
-        renderSection(loadedUnit, sections[activeIndex], activeIndex, { animate }),
-        renderSectionNavigation()
-      );
+      sectionBodyHost.append(renderSingleSection(sections[activeIndex], activeIndex, { animate }));
     }
   }
 
-  function renderContent() {
+  function buildUnitShell() {
     if (!loadedUnit || disposed) return;
-    observer?.disconnect();
-    observer = null;
     clear(root);
-    const sections = loadedUnit.sections;
-    activeIndex = safeSectionIndex(activeIndex, sections.length);
-    sectionHost = h("div", { class: "lesson-sections" });
-    const draftNotice = renderDraftNotice();
-    if (draftNotice) root.append(draftNotice);
-    root.append(
-      renderUnitHeader(loadedUnit),
-      renderControlsBar(),
-      sectionHost
-    );
-    renderSectionBody({ animate: false });
-    notifyToc();
-    syncAIContext();
-    if (viewMode === "all" && activeIndex > 0) {
-      requestAnimationFrame(() => scrollToSection(activeIndex));
+    dragController?.destroy();
+    dragController = null;
+
+    const tone = modeTone(loadedUnit.mode);
+    const backHref = loadedUnit.subject?.id ? `#/s/${encodeURIComponent(loadedUnit.subject.id)}` : "#/";
+
+    // Thông báo bản nháp cho admin (nếu là draft)
+    if (loadedUnit.status === "draft" && isAdmin) {
+      root.append(h("aside", { class: "unit-draft-notice", role: "status" },
+        h("span", { text: "Bản nháp — Chỉ quản trị viên nhìn thấy" }),
+        h("a", {
+          class: "link-btn",
+          href: `#/admin/import/${encodeURIComponent(unitId)}`,
+          text: "Sửa JSON"
+        })));
     }
+
+    // Dòng đầu kiểu SOP (.sop-head)
+    root.append(h("div", { class: "sop-head" },
+      h("a", { class: "link-btn", href: backHref, text: "← Danh sách bài" }),
+      h("span", { class: "spacer" }),
+      h("span", { class: "lab-code-tag", text: loadedUnit.code || "—" }),
+      h("span", { class: `unit-mode unit-mode-${tone}`, text: modeLabel(loadedUnit.mode) })));
+
+    // Tiêu đề bài dạng Accordion (.sop-title > .acc-btn)
+    const expChev = h("span", { class: `chev${expOpen ? " open" : ""}`, "aria-hidden": "true" });
+    expToggleBtn = h("button", {
+      class: "acc-btn",
+      type: "button",
+      "aria-expanded": String(expOpen),
+      onClick: () => {
+        expOpen = !expOpen;
+        expToggleBtn.setAttribute("aria-expanded", String(expOpen));
+        expChev.classList.toggle("open", expOpen);
+        if (expDetailsWrap) expDetailsWrap.hidden = !expOpen;
+      }
+    },
+    h("span", { text: loadedUnit.title || "Bài học" }),
+    expChev);
+
+    root.append(h("h1", { class: "sop-title" }, expToggleBtn));
+
+    // Dải tab ngang gạch chân (.tabs > .tab-btn) — GIỮ NGUYÊN DOM khi chuyển mục!
+    tabStrip = h("nav", {
+      class: "tabs",
+      role: "tablist",
+      "data-unit-id": unitId,
+      "aria-label": "Chọn mục bài học"
+    });
+    tabButtons = loadedUnit.sections.map((section, index) => {
+      const btn = h("button", {
+        class: "tab-btn",
+        type: "button",
+        role: "tab",
+        "aria-label": `${index + 1}: ${section.title}`,
+        "aria-controls": `unit-section-${index}`,
+        "aria-selected": "false",
+        tabindex: index === activeIndex ? "0" : "-1",
+        text: section.label || `Mục ${index + 1}`,
+        onClick: () => selectSection(index, { fromTabClick: true })
+      });
+      tabStrip.append(btn);
+      return btn;
+    });
+
+    tabStrip.addEventListener("keydown", event => {
+      if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+      const idx = tabButtons.indexOf(event.target);
+      if (idx < 0) return;
+      event.preventDefault();
+      event.stopPropagation();
+      const next = (idx + (event.key === "ArrowRight" ? 1 : -1) + tabButtons.length) % tabButtons.length;
+      tabButtons[next].focus();
+      selectSection(next, { fromTabClick: false });
+    });
+
+    dragController = attachDragToScroll(tabStrip);
+
+    expDetailsWrap = h("div", { class: "sop-exp-details", hidden: !expOpen },
+      loadedUnit.summary ? h("p", { class: "sop-summary", text: loadedUnit.summary }) : null,
+      tabStrip);
+
+    sectionHeadHost = h("div", { class: "section-run-head" });
+    sectionBodyHost = h("div", { class: "sop-body-host" });
+
+    root.append(expDetailsWrap, sectionHeadHost, sectionBodyHost);
+    updateTabStates(activeIndex, { ensureVisible: activeIndex > 0 });
+    renderSectionRunHead();
+    renderSectionBody({ animate: false });
   }
 
   function setViewMode(mode) {
     if (mode !== "single" && mode !== "all") return;
     if (mode === "all" && !desktopQuery.matches) return;
+    if (viewMode === mode) return;
     viewMode = mode;
     set("unit_view_mode", viewMode);
-    renderContent();
+    renderSectionRunHead();
+    renderSectionBody({ animate: false });
+    notifyToc();
   }
 
   function handleBreakpointChange() {
@@ -600,7 +495,9 @@ export function renderUnit(route, {
     const nextMode = desktopQuery.matches && wantsFull ? "all" : "single";
     if (nextMode !== viewMode) {
       viewMode = nextMode;
-      renderContent();
+      renderSectionRunHead();
+      renderSectionBody({ animate: false });
+      notifyToc();
     }
   }
 
@@ -628,22 +525,22 @@ export function renderUnit(route, {
       return;
     }
 
-    updateSubbarState(safeIdx, { ensureVisible: !keepScroll });
+    // Giữ nguyên hoàn toàn DOM .tabs và scrollLeft khi bấm trực tiếp tab!
+    updateTabStates(safeIdx, { ensureVisible: !keepScroll });
+    renderSectionRunHead();
     renderSectionBody({ animate: true });
   }
 
   function renderNotFound() {
     clear(root);
-    clearOwnedSubbar();
     root.append(h("div", { class: "unit-state unit-not-found" },
       h("h1", { text: "Không tìm thấy bài học" }),
       h("p", { text: "Bài học này không tồn tại hoặc không còn được chia sẻ." }),
-      h("a", { class: "primary-button", href: "#/", text: "Về Thư viện" })));
+      h("a", { class: "primary-button", href: "#/", text: "Về danh sách bài" })));
   }
 
   function renderLoadError(error) {
     clear(root);
-    clearOwnedSubbar();
     root.append(h("div", { class: "unit-state unit-load-error", role: "alert" },
       h("h1", { text: "Không tải được bài học" }),
       h("p", { text: error.message || "Đã xảy ra lỗi khi tải bài học." }),
@@ -653,7 +550,7 @@ export function renderUnit(route, {
         text: "Thử lại",
         onClick: () => { void loadUnit(true); }
       }),
-      h("a", { class: "unit-state-link", href: "#/", text: "Về Thư viện" })));
+      h("a", { class: "unit-state-link", href: "#/", text: "Về danh sách bài" })));
   }
 
   async function loadUnit(forceRefresh = false) {
@@ -688,8 +585,7 @@ export function renderUnit(route, {
         ? "all"
         : "single";
       getVisited(unitId).add(activeIndex);
-      buildSubbar();
-      renderContent();
+      buildUnitShell();
       if (route.params.sectionIdx === null && viewMode === "all" && activeIndex > 0) {
         requestAnimationFrame(() => scrollToSection(activeIndex));
       }
@@ -699,9 +595,7 @@ export function renderUnit(route, {
   }
 
   keydownHandler = onKeydown;
-  sidebarListener = () => updateFocusButtonState();
   document.addEventListener("keydown", keydownHandler);
-  window.addEventListener("labbook:sidebar-change", sidebarListener);
   desktopQuery.addEventListener("change", handleBreakpointChange);
   void loadUnit();
 
@@ -713,11 +607,9 @@ export function renderUnit(route, {
       if (disposed) return;
       disposed = true;
       observer?.disconnect();
+      dragController?.destroy();
       document.removeEventListener("keydown", keydownHandler);
-      window.removeEventListener("labbook:sidebar-change", sidebarListener);
       desktopQuery.removeEventListener("change", handleBreakpointChange);
-      clearOwnedSubbar();
-      document.body.classList.remove("unit-view-active");
       onTocChange(null);
     }
   };
