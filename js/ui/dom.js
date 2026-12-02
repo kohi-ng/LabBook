@@ -93,6 +93,16 @@ const ICON_SHAPES = {
   ],
   chevronRight: [
     ["path", { d: "M9 6l6 6-6 6" }]
+  ],
+  expand: [
+    ["path", { d: "M15 3h6v6" }],
+    ["path", { d: "M21 3l-7 7" }],
+    ["path", { d: "M10 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4" }]
+  ],
+  collapse: [
+    ["path", { d: "M14 10l7-7" }],
+    ["path", { d: "M14 4v6h6" }],
+    ["path", { d: "M10 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4" }]
   ]
 };
 

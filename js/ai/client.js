@@ -54,8 +54,9 @@ function buildUserParts(text, attachments = []) {
   return parts;
 }
 
-function buildSdkHistory(messages) {
-  const recent = messages.slice(-(MAX_HISTORY_TURNS * 2));
+function buildSdkHistory(messages, memoryTurns = MAX_HISTORY_TURNS) {
+  const turns = Math.max(1, Number(memoryTurns) || MAX_HISTORY_TURNS);
+  const recent = messages.slice(-(turns * 2));
   const history = [];
   for (const msg of recent) {
     if (!msg || (msg.role !== "user" && msg.role !== "model")) continue;
@@ -152,8 +153,8 @@ export function mapAIError(error) {
   if (lower.includes("429") || lower.includes("quota") || lower.includes("resource_exhausted") || lower.includes("rate")) {
     return "Hệ thống AI đang tạm hết hạn mức (quota) hoặc quá tải. Vui lòng thử lại sau ít phút.";
   }
-  if (lower.includes("not found") || lower.includes("404") || lower.includes("unsupported") && lower.includes("model")) {
-    return `Model đã chọn chưa khả dụng ở vùng ${VERTEX_LOCATION}. Hãy thử đổi sang model khác hoặc chỉnh VERTEX_LOCATION trong js/ai/config.js.`;
+  if (lower.includes("not found") || lower.includes("404") || (lower.includes("unsupported") && lower.includes("model"))) {
+    return `Model đã chọn chưa khả dụng ở vùng ${VERTEX_LOCATION}. Hãy thử đổi sang model khác hoặc chỉnh cấu hình trong js/ai/config.js.`;
   }
   if (lower.includes("failed to fetch") || lower.includes("networkerror") || lower.includes("network") || lower.includes("offline")) {
     return "Không kết nối được tới máy chủ AI. Vui lòng kiểm tra kết nối mạng rồi thử lại.";
@@ -161,7 +162,7 @@ export function mapAIError(error) {
   return raw;
 }
 
-async function sendViaProxy({ modelId, systemInstruction, contents, signal, onChunk }) {
+async function sendViaProxy({ modelId, systemInstruction, contents, generationConfig, signal, onChunk }) {
   if (!PROXY_ENDPOINT) {
     throw new Error("Chưa cấu hình PROXY_ENDPOINT trong js/ai/config.js.");
   }
@@ -172,7 +173,7 @@ async function sendViaProxy({ modelId, systemInstruction, contents, signal, onCh
       model: modelId,
       systemInstruction,
       contents,
-      generationConfig: DEFAULT_GENERATION_CONFIG
+      generationConfig
     }),
     signal
   });
@@ -191,6 +192,8 @@ export async function sendAIMessage({
   prompt = "",
   attachments = [],
   modelId = null,
+  maxOutputTokens = null,
+  memoryTurns = MAX_HISTORY_TURNS,
   includeContext = true,
   context = null,
   selectionText = "",
@@ -211,7 +214,17 @@ export async function sendAIMessage({
     throw new Error("Hãy nhập câu hỏi hoặc đính kèm hình ảnh trước khi gửi.");
   }
 
-  const model = getModelById(modelId || globalConfig.defaultModel);
+  const resolvedModelId = (typeof modelId === "string" && modelId.trim())
+    ? modelId.trim()
+    : getModelById(globalConfig.defaultModel).id;
+
+  const generationConfig = {
+    ...DEFAULT_GENERATION_CONFIG,
+    ...(Number.isFinite(Number(maxOutputTokens)) && Number(maxOutputTokens) > 0
+      ? { maxOutputTokens: Number(maxOutputTokens) }
+      : {})
+  };
+
   const systemInstruction = buildSystemInstruction({
     includeContext,
     context,
@@ -220,7 +233,7 @@ export async function sendAIMessage({
   });
 
   const conversation = getConversation(unitId);
-  const historyContents = buildSdkHistory(conversation);
+  const historyContents = buildSdkHistory(conversation, memoryTurns);
   const fullContents = [...historyContents, { role: "user", parts }];
 
   const userMessage = {
@@ -232,7 +245,8 @@ export async function sendAIMessage({
       name: item.name,
       mimeType: item.mimeType,
       data: item.data,
-      previewUrl: item.previewUrl
+      previewUrl: item.previewUrl,
+      sizeBytes: item.sizeBytes || 0
     })),
     createdAt: Date.now()
   };
@@ -242,18 +256,19 @@ export async function sendAIMessage({
   try {
     if (AI_PROVIDER === "proxy") {
       fullText = await sendViaProxy({
-        modelId: model.id,
+        modelId: resolvedModelId,
         systemInstruction,
         contents: fullContents,
+        generationConfig,
         signal,
         onChunk
       });
     } else {
       const { aiMod, aiService } = await loadFirebaseAIRuntime();
       const generativeModel = aiMod.getGenerativeModel(aiService, {
-        model: model.id,
+        model: resolvedModelId,
         systemInstruction,
-        generationConfig: DEFAULT_GENERATION_CONFIG
+        generationConfig
       });
 
       const requestPayload = { contents: fullContents };
@@ -288,7 +303,7 @@ export async function sendAIMessage({
       id: `m-${Date.now()}`,
       role: "model",
       text: fullText || (signal?.aborted ? "_Đã dừng sinh câu trả lời._" : "_AI chưa trả về nội dung._"),
-      modelId: model.id,
+      modelId: resolvedModelId,
       aborted: Boolean(signal?.aborted),
       createdAt: Date.now()
     };
@@ -300,7 +315,7 @@ export async function sendAIMessage({
         id: `m-${Date.now()}`,
         role: "model",
         text: fullText ? `${fullText}\n\n_(Đã dừng sinh câu trả lời.)_` : "_Đã dừng sinh câu trả lời._",
-        modelId: model.id,
+        modelId: resolvedModelId,
         aborted: true,
         createdAt: Date.now()
       };
